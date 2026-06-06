@@ -322,7 +322,7 @@
   </div>
 
   <!-- Fitness gauges -->
-  <div class="rgrid">
+  <div class="rgrid" id="gaugeRow">
     <div class="card">
       <div class="ctitle">⚡ Branch Fitness</div>
       <div class="gauge-wrap">
@@ -334,7 +334,7 @@
       </div>
       <div id="bfb"></div>
     </div>
-    <div class="card">
+    <div class="card" id="collegeFitCard">
       <div class="ctitle">🏛️ College Fitness</div>
       <div class="gauge-wrap">
         <svg viewBox="0 0 160 90" width="160" height="90">
@@ -353,10 +353,11 @@
     <div id="sylDiv"></div>
   </div>
 
-  <!-- College rankings -->
+  <!-- Recommended Minors -->
   <div class="card">
-    <div class="ctitle">🏛️ Top Colleges — <span id="rTitle" style="color:var(--p)"></span></div>
-    <div class="tscroll" id="rankDiv"></div>
+    <div class="ctitle">🎓 Recommended Minors</div>
+    <p style="font-size:.8rem;color:var(--mu);margin-bottom:.9rem">Based on your personality profile, topic interests &amp; career plan — minors that complement your branch well.</p>
+    <div id="minorsDiv"></div>
   </div>
 
 </div><!-- /s3 -->
@@ -764,9 +765,14 @@ function runReport(){
   const {total:branchFit,rFit,mbtiM,oFit,tFit,cFit}=overallFit(bk,s,selTopics,plan);
 
   // College fit — college-aware scoring
+  // Fuzzy college match — generic words excluded to avoid false matches
+  const STOP=new Set(['university','institute','college','technology','engineering','school','science','management','applied','national','indian']);
   const matched=CL.find(c=>{
-    const a=c.name.toLowerCase(),b=cn.toLowerCase();
-    return a===b||a.includes(b)||b.includes(a)||b.split(' ').some(w=>w.length>3&&a.includes(w));
+    const a=c.name.toLowerCase(), b=cn.toLowerCase();
+    if(a===b||a.includes(b)||b.includes(a)) return true;
+    // Word-level match only on meaningful, specific words (not stopwords, not short words)
+    const words=b.split(/\s+/).filter(w=>w.length>3&&!STOP.has(w));
+    return words.length>0 && words.some(w=>a.includes(w));
   });
 
   let collegeFit, cBreak;
@@ -841,9 +847,19 @@ function runReport(){
     {lbl:"Topic Preference",  val:Math.round(tFit*100),  cl:"#10B981"},
     {lbl:"Career Plan Fit",   val:Math.round(cFit*100),  cl:"#F59E0B"},
   ]);
-  renderGauge('c',collegeFit,cBreak);
+  // Show college fitness only when college is in the database
+  const cfCard=document.getElementById('collegeFitCard');
+  if(matched){
+    cfCard.classList.remove('hidden');
+    renderGauge('c',collegeFit,cBreak);
+  } else {
+    cfCard.classList.add('hidden');
+  }
+  // Single-column gauge row when college card is hidden
+  document.getElementById('gaugeRow').style.gridTemplateColumns=matched?'':'1fr';
+
+  renderMinors(bk,s,selTopics,plan);
   renderSyllabus(bk);
-  renderRankings(bk,matched,cn);
 
   setStep(3);
 }
@@ -987,7 +1003,6 @@ function renderGauge(pfx,score,bkd){
 function renderSyllabus(bk){
   const b=BR[bk],s=b.syl;
   document.getElementById('sTitle').textContent=b.name;
-  document.getElementById('rTitle').textContent=b.name;
   const yc=['tbl','tgr','tpu','tor'],yl=['Year 1 — Foundation','Year 2 — Core','Year 3 — Advanced','Year 4 — Specialisation'];
   let h=[s.y1,s.y2,s.y3,s.y4].map((yr,i)=>
     `<div style="margin-bottom:.8rem"><div class="subsec">${yl[i]}</div>${yr.map(x=>`<span class="tag ${yc[i]}">${x}</span>`).join('')}</div>`
@@ -997,32 +1012,149 @@ function renderSyllabus(bk){
   document.getElementById('sylDiv').innerHTML=h;
 }
 
-function renderRankings(bk,matched,cn){
-  const top=CL.filter(c=>c.br&&c.br[bk]).sort((a,b)=>a.br[bk]-b.br[bk]).slice(0,13);
-  const tc={IIT:'ti',NIT:'tn',BITS:'tb',IIIT:'tii',DU:'tdd',Private:'tpr'};
-  const tl={IIT:'IIT',NIT:'NIT',BITS:'BITS',IIIT:'IIIT',DU:'State/Deemed',Private:'Private'};
-  const mName=matched?matched.name:null;
-  const inTop=top.some(c=>c.name===mName);
-  let h=`<table><thead><tr><th>#</th><th>College</th><th>Type</th><th>State</th><th>NIRF</th><th>Branch Rank</th></tr></thead><tbody>`;
-  top.forEach((c,i)=>{
-    const hi=c.name===mName;
-    const rc=i===0?'r1':i===1?'r2':i===2?'r3':'rn';
-    h+=`<tr${hi?' class="hl"':''}><td><span class="rbadge ${rc}">${i+1}</span></td>
-      <td>${c.name}${hi?' 📍':''}</td>
-      <td><span class="tier ${tc[c.tier]}">${tl[c.tier]}</span></td>
-      <td>${c.st}</td><td>#${c.nirf}</td><td>#${c.br[bk]}</td></tr>`;
+// ══════════════════════════════════════════════
+// DATA — MINORS
+// Each minor: RIASEC affinity, compatible branches it complements, career boost, description generator
+// ══════════════════════════════════════════════
+const MINORS = [
+  {name:"Data Science & Analytics",
+   ri:{R:.2,I:.9,A:.4,S:.3,E:.5,C:.8},
+   for:['ME','CE','ECE','EE','CHE','EI','Aerospace','Biotech','Mining','Materials'],
+   plans:['placement','higherstudies','research'],
+   why:(bk,plan)=>`Adds quantitative analysis and ML skills to ${BR[bk].name}. ${plan==='placement'?'Highly valued by recruiters across all sectors — data roles are in every industry.':'Opens graduate research opportunities in computational '+BR[bk].name.split(' ')[0]+'.'}`,
+   opens:["Data Analyst","ML Engineer","Business Intelligence","Research Data Scientist"]},
+  {name:"Artificial Intelligence & Machine Learning",
+   ri:{R:.2,I:.95,A:.5,S:.3,E:.5,C:.7},
+   for:['ME','ECE','EE','EI','Aerospace','Biotech','CHE','Mining','Materials','CE'],
+   plans:['placement','higherstudies','research','startup'],
+   why:(bk,plan)=>`AI skills are transforming ${BR[bk].name} — from smart automation in ${['ME','EI','Mining'].includes(bk)?'manufacturing and process control':'design and simulation'}. ${plan==='startup'?'A strong base for founding AI-driven startups.':'Dramatically expands research and placement prospects.'}`,
+   opens:["AI Engineer","Robotics Developer","Computational Researcher","Product Lead - AI"]},
+  {name:"Business Management & Strategy",
+   ri:{R:.2,I:.5,A:.4,S:.7,E:.9,C:.6},
+   for:['CSE','ECE','ME','CE','EE','CHE','IT','Aerospace','Biotech','Mining','Materials','EI','MC'],
+   plans:['placement','startup','unclear'],
+   why:(bk,plan)=>`Pairs technical depth with business acumen — one of the rarest and most valued combinations. ${plan==='startup'?'Critical if you plan to build or lead a company in the '+BR[bk].name.split(' ')[0]+' space.':'Opens management-track roles and accelerates career growth beyond pure technical roles.'}`,
+   opens:["Product Manager","Strategy Consultant","Business Analyst","Tech Entrepreneur","Operations Manager"]},
+  {name:"Entrepreneurship & Innovation",
+   ri:{R:.3,I:.6,A:.7,S:.6,E:.95,C:.4},
+   for:['CSE','ECE','ME','EE','IT','Biotech','CHE','Materials','EI','MC','Aerospace'],
+   plans:['startup','placement','unclear'],
+   why:(bk,plan)=>`Translates your ${BR[bk].name} expertise into venture creation. Covers design thinking, lean startup, funding, and product-market fit. ${plan==='startup'?'Directly aligned with your startup plan.':'Even if not founding a company, entrepreneurial mindset is valued by hiring managers.'}`,
+   opens:["Startup Founder","Innovation Manager","Venture Analyst","Intrepreneur at Tech Firm"]},
+  {name:"Environmental Science & Sustainability",
+   ri:{R:.6,I:.7,A:.4,S:.7,E:.4,C:.6},
+   for:['CE','CHE','ME','Mining','Aerospace','Materials','Biotech','EE'],
+   plans:['placement','higherstudies','research','govt'],
+   why:(bk,plan)=>`ESG (Environmental, Social, Governance) is becoming mandatory across industries. ${['Mining','CHE'].includes(bk)?'Especially critical in your field — environmental impact assessments and green compliance are regulatory requirements.':'Opens sustainability consulting and green engineering roles.'}`,
+   opens:["Environmental Engineer","Sustainability Consultant","ESG Analyst","Green Tech Researcher"]},
+  {name:"Mathematics & Statistics",
+   ri:{R:.1,I:.95,A:.5,S:.2,E:.3,C:.8},
+   for:['CSE','ECE','EE','CHE','Aerospace','EI','Biotech','Materials','ME','IT'],
+   plans:['higherstudies','research'],
+   why:(bk,plan)=>`Deepens the mathematical foundation that underpins all of ${BR[bk].name}. Particularly valuable for ${plan==='research'?'graduate school applications — top programs expect strong mathematical maturity.':'analytical roles and competitive exams like GATE.'}`,
+   opens:["Research Scientist","Quantitative Analyst","GATE Aspirant","Actuary","Academia"]},
+  {name:"Design Thinking & UX",
+   ri:{R:.3,I:.5,A:.9,S:.7,E:.6,C:.4},
+   for:['CSE','IT','ME','ECE','EI','Aerospace'],
+   plans:['placement','startup','unclear'],
+   why:(bk,plan)=>`Bridges technical skills with human-centred design. ${['ME','Aerospace'].includes(bk)?'Industrial and product design thinking is highly valued in engineering consultancies and automotive firms.':'Critical for anyone building software products or leading design-heavy projects.'}`,
+   opens:["UX Engineer","Product Designer","UI/UX Lead","Design Strategist","Human Factors Engineer"]},
+  {name:"Robotics & Automation",
+   ri:{R:.8,I:.8,A:.4,S:.2,E:.4,C:.7},
+   for:['CSE','ECE','ME','EE','EI','Aerospace','Mining','IT'],
+   plans:['placement','higherstudies','research','startup'],
+   why:(bk,plan)=>`India's manufacturing sector is automating rapidly. ${['ME','EI'].includes(bk)?'A natural extension of your core — adds software and control skills to your mechanical/instrumentation foundation.':'Combines your digital expertise with physical systems for a high-demand specialisation.'}`,
+   opens:["Robotics Engineer","Automation Engineer","Mechatronics Developer","Drone Systems Engineer"]},
+  {name:"Renewable Energy & Sustainability",
+   ri:{R:.7,I:.8,A:.3,S:.5,E:.4,C:.6},
+   for:['EE','ME','CHE','CE','ECE','EI','Mining','Aerospace','Materials'],
+   plans:['placement','higherstudies','research','govt'],
+   why:(bk,plan)=>`India's energy transition is creating massive demand for engineers with ${BR[bk].name} skills + clean energy expertise. ${plan==='govt'?'PSUs like SECI, NTPC Renewables, and MNRE are expanding rapidly.':'Top MNCs in solar, wind, and EVs actively recruit this combination.'}`,
+   opens:["Renewable Energy Engineer","EV Systems Engineer","Energy Policy Analyst","Solar/Wind Developer"]},
+  {name:"Computational Finance & FinTech",
+   ri:{R:.1,I:.85,A:.3,S:.4,E:.7,C:.9},
+   for:['CSE','IT','ECE','ME','CHE','MC','EE','Biotech'],
+   plans:['placement','startup'],
+   why:(bk,plan)=>`Quantitative finance and fintech are hungry for ${BR[bk].name} graduates who can model, code, and think analytically. ${plan==='placement'?'Investment banks, hedge funds, and fintech startups pay premium packages for engineering + finance skill sets.':'Ideal if you want to build a fintech startup leveraging your technical foundation.'}`,
+   opens:["Quantitative Analyst","FinTech Developer","Risk Analyst","Algorithmic Trader","Fintech Founder"]},
+  {name:"Biomedical Engineering",
+   ri:{R:.5,I:.85,A:.4,S:.7,E:.3,C:.6},
+   for:['ECE','EI','ME','CHE','Materials','Biotech','EE','CSE'],
+   plans:['placement','higherstudies','research'],
+   why:(bk,plan)=>`The medical devices and digital health sector is booming in India and globally. ${['ECE','EI'].includes(bk)?'Your electronics background is a perfect base for wearables, diagnostics, and medical imaging.':['ME'].includes(bk)?'Prosthetics, surgical tools, and hospital equipment are active areas for mechanical engineers.':'Adds a life sciences dimension to your technical expertise.'}`,
+   opens:["Medical Device Engineer","Clinical Engineer","Biotech R&D","Healthcare AI Developer"]},
+  {name:"Geospatial Technology & GIS",
+   ri:{R:.6,I:.7,A:.5,S:.5,E:.4,C:.7},
+   for:['CE','Mining','ME','Aerospace','CHE'],
+   plans:['placement','higherstudies','govt'],
+   why:(bk,plan)=>`Remote sensing, satellite imagery, and GIS are increasingly used in ${['CE'].includes(bk)?'urban planning, infrastructure monitoring, and smart cities.':['Mining'].includes(bk)?'mine planning, geological surveys, and environmental monitoring.':'aerospace and defence applications.'} ${plan==='govt'?'ISRO, Survey of India, and National Remote Sensing Centre actively recruit this profile.':''}`,
+   opens:["GIS Analyst","Remote Sensing Engineer","Urban Planner","Survey of India / ISRO","Spatial Data Scientist"]},
+  {name:"Nanotechnology & Advanced Materials",
+   ri:{R:.5,I:.9,A:.4,S:.2,E:.3,C:.7},
+   for:['ECE','EE','CHE','Materials','Biotech','ME','EI'],
+   plans:['research','higherstudies'],
+   why:(bk,plan)=>`Nanotechnology sits at the frontier of ${BR[bk].name}. ${['Materials','CHE'].includes(bk)?'Your core subjects directly overlap with nanomaterials and thin-film research.':'Applications in semiconductor miniaturisation, drug delivery, and energy storage are expanding rapidly.'} Ideal if you plan to do research or a PhD.`,
+   opens:["Nanomaterials Researcher","Semiconductor Engineer","Bionanotechnology Scientist","PhD in Nanotechnology"]},
+  {name:"Supply Chain & Operations Management",
+   ri:{R:.4,I:.6,A:.3,S:.5,E:.7,C:.8},
+   for:['ME','CE','CHE','Mining','EI','EE'],
+   plans:['placement','startup'],
+   why:(bk,plan)=>`${BR[bk].name} graduates with supply chain knowledge are highly sought after by consulting firms and manufacturing companies. ${plan==='placement'?'McKinsey, BCG, Deloitte, and major industrial firms actively recruit this combination for operations roles.':'Valuable for building startups in the manufacturing and logistics space.'}`,
+   opens:["Supply Chain Manager","Operations Consultant","Logistics Engineer","Manufacturing Planner"]},
+  {name:"Psychology & Behavioural Science",
+   ri:{R:.1,I:.7,A:.6,S:.9,E:.6,C:.5},
+   for:['CSE','IT','Biotech','ME','CE','ECE'],
+   plans:['placement','startup','unclear'],
+   why:(bk,plan)=>`Understanding human behaviour gives technical graduates a rare edge in product development, UX research, and team leadership. ${['CSE','IT'].includes(bk)?'Product managers and tech leads with psychology knowledge build products people love.':'Increasingly relevant in human-machine interface and participatory design.'}`,
+   opens:["UX Researcher","Product Manager","Behavioural Data Analyst","HR Tech Specialist"]},
+  {name:"Space Technology & Astronomy",
+   ri:{R:.7,I:.9,A:.4,S:.2,E:.4,C:.6},
+   for:['ECE','ME','EE','EI','CSE','Materials'],
+   plans:['research','higherstudies','govt'],
+   why:(bk,plan)=>`India's space sector is opening up with private players alongside ISRO. ${['ECE','EI'].includes(bk)?'Satellite communication, onboard electronics, and telemetry are direct applications.':'Propulsion, structures, and power systems directly leverage your '+BR[bk].name.split(' ')[0]+' skills.'} ${plan==='govt'?'ISRO recruitment directly favours this combination.':'New Space startups (Skyroot, Agnikul) are actively hiring.'}`,
+   opens:["ISRO Scientist","Satellite Systems Engineer","New Space Startup","Payload Engineer"]},
+];
+
+// ══════════════════════════════════════════════
+// RENDER — MINORS
+// ══════════════════════════════════════════════
+function renderMinors(bk,s,selTopics,plan){
+  // Filter to minors that explicitly complement this branch
+  const candidates=MINORS.filter(m=>m.for.includes(bk));
+
+  // Score each minor: RIASEC cosine + plan bonus + topic signal
+  const rkeys=['R','I','A','S','E','C'];
+  const scored=candidates.map(m=>{
+    const ric=cosine(s.r,m.ri,rkeys);
+    const planBonus=m.plans.includes(plan)?0.12:0;
+    // Topic signal: if any selected topic's top branch matches minor's ri profile
+    const topicBonus=selTopics.length
+      ? Math.min(.1, selTopics.filter(t=>{
+          const af=TAF[t]; if(!af) return false;
+          const topBr=Object.entries(af).sort((a,b)=>b[1]-a[1])[0][0];
+          return topBr===bk||cosine(af,m.ri,rkeys)>.7;
+        }).length*.04)
+      : 0;
+    return {m, score:Math.round(Math.min(98,(ric+planBonus+topicBonus)*100))};
   });
-  if(matched&&!inTop){
-    h+=`<tr class="hl"><td>—</td><td>${matched.name} 📍</td>
-      <td><span class="tier ${tc[matched.tier]}">${tl[matched.tier]}</span></td>
-      <td>${matched.st}</td><td>#${matched.nirf}</td>
-      <td>${matched.br[bk]?'#'+matched.br[bk]:'N/A for branch'}</td></tr>`;
-  }
-  if(!matched&&cn){
-    h+=`<tr class="hl"><td>—</td><td>${cn} 📍 <span style="color:#94A3B8;font-size:.7rem">(not in database)</span></td><td colspan="4">—</td></tr>`;
-  }
-  h+=`</tbody></table><p class="tnote">📍 = Your college &nbsp;|&nbsp; Rankings based on NIRF 2024 data (approximate). Branch ranks reflect departmental strength, research output, and placement records. Verify with official NIRF / NAAC reports before making decisions.</p>`;
-  document.getElementById('rankDiv').innerHTML=h;
+
+  // Sort and take top 5
+  const top=scored.sort((a,b)=>b.score-a.score).slice(0,5);
+
+  const col=s=>s>=80?'#10B981':s>=65?'#4F46E5':s>=50?'#F59E0B':'#94A3B8';
+  const lbl=s=>s>=80?'Strong Fit':s>=65?'Good Fit':s>=50?'Moderate Fit':'Exploratory';
+
+  document.getElementById('minorsDiv').innerHTML=top.map(({m,score})=>`
+    <div style="padding:.75rem 0;border-bottom:1px solid #F1F5F9;display:flex;flex-direction:column;gap:.4rem;">
+      <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;">
+        <span style="font-size:.9rem;font-weight:700">${m.name}</span>
+        <span style="padding:.15rem .5rem;border-radius:999px;font-size:.69rem;font-weight:700;background:${col(score)}22;color:${col(score)}">${lbl(score)} · ${score}%</span>
+      </div>
+      <div style="font-size:.82rem;color:var(--tx);line-height:1.55">${m.why(bk,plan)}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:.25rem;margin-top:.1rem">
+        ${m.opens.map(o=>`<span class="tag tcy" style="font-size:.68rem">${o}</span>`).join('')}
+      </div>
+    </div>`).join('');
 }
 </script>
 </body>
