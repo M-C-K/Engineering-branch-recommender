@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Engineering Fit Analyzer – India</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    :root{--p:#4F46E5;--pl:#818CF8;--s:#06B6D4;--ok:#10B981;--w:#F59E0B;--bad:#EF4444;
+      --bg:#F1F5F9;--tx:#1E293B;--mu:#64748B;--bd:#E2E8F0;}
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;}
+    header{background:linear-gradient(135deg,#3730A3,#4F46E5 55%,#7C3AED);color:#fff;padding:1.5rem 2rem;text-align:center;}
+    header h1{font-size:1.75rem;font-weight:800;letter-spacing:-.02em;}
+    header p{opacity:.82;font-size:.88rem;margin-top:.3rem;}
+
+    .stepbar{display:flex;justify-content:center;align-items:center;padding:1rem 2rem;background:#fff;
+      border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,.05);}
+    .stp{display:flex;align-items:center;gap:.4rem;font-size:.82rem;color:var(--mu);}
+    .stp.active{color:var(--p);font-weight:700;} .stp.done{color:var(--ok);}
+    .snum{width:27px;height:27px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+      font-size:.76rem;font-weight:800;border:2px solid var(--bd);background:#fff;transition:all .25s;}
+    .stp.active .snum{border-color:var(--p);background:var(--p);color:#fff;}
+    .stp.done .snum{border-color:var(--ok);background:var(--ok);color:#fff;}
+    .scon{width:48px;height:2px;background:var(--bd);margin:0 .2rem;transition:background .3s;}
+    .scon.done{background:var(--ok);}
+
+    .wrap{max-width:860px;margin:1.5rem auto;padding:0 1rem;}
+    .card{background:#fff;border-radius:14px;padding:1.5rem 1.65rem;
+      box-shadow:0 1px 3px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.04);margin-bottom:1.1rem;}
+    .ctitle{font-size:1rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.4rem;}
+    .subsec{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+      color:var(--mu);margin:.85rem 0 .45rem;}
+
+    /* Career plan grid */
+    .plan-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;}
+    @media(max-width:520px){.plan-grid{grid-template-columns:repeat(2,1fr);}}
+    .popt input{display:none;}
+    .popt span{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.2rem;
+      padding:.65rem .4rem;border-radius:10px;border:2px solid var(--bd);cursor:pointer;
+      font-size:.76rem;font-weight:600;line-height:1.35;background:#fff;color:var(--tx);transition:all .15s;}
+    .popt span em{font-size:1.2rem;font-style:normal;}
+    .popt input:checked+span{border-color:var(--p);background:#EEF2FF;color:var(--p);}
+
+    /* Topics */
+    .topic-group{margin-bottom:.7rem;}
+    .tg-label{font-size:.72rem;font-weight:700;color:var(--mu);margin-bottom:.35rem;}
+    .topic-pills{display:flex;flex-wrap:wrap;gap:.3rem;}
+    .tpill input{display:none;}
+    .tpill span{display:inline-block;padding:.22rem .6rem;border-radius:999px;border:1.5px solid var(--bd);
+      cursor:pointer;font-size:.74rem;font-weight:600;background:#fff;color:var(--mu);transition:all .14s;user-select:none;}
+    .tpill input:checked+span{background:var(--p);color:#fff;border-color:var(--p);}
+
+    /* Quiz table */
+    .scale-hdr{display:flex;align-items:center;padding:.35rem 0;border-bottom:2px solid var(--bd);margin-bottom:.2rem;}
+    .scale-hdr .qtxt{flex:1;font-size:.7rem;color:var(--mu);font-style:italic;}
+    .scale-hdr .rbgroup{display:flex;gap:.28rem;}
+    .scale-hdr .rbl{width:29px;text-align:center;font-size:.67rem;color:var(--mu);font-weight:600;}
+    .qsec{font-size:.67rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+      color:var(--p);background:#EEF2FF;padding:.18rem .5rem;border-radius:4px;display:inline-block;margin:.8rem 0 .4rem;}
+    .qrow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.6rem;
+      padding:.48rem 0;border-bottom:1px solid #F8FAFC;}
+    .qrow:last-child{border-bottom:none;}
+    .qtxt{font-size:.855rem;line-height:1.45;}
+    .qnum{font-weight:700;color:var(--mu);margin-right:.35rem;font-size:.78rem;}
+    .rbgroup{display:flex;gap:.28rem;}
+    .rb{width:29px;height:29px;border-radius:50%;border:2px solid var(--bd);background:#fff;
+      cursor:pointer;font-size:.76rem;font-weight:700;color:var(--mu);
+      display:flex;align-items:center;justify-content:center;transition:all .13s;flex-shrink:0;}
+    .rb:hover{border-color:var(--pl);color:var(--p);}
+    .rb.sel{border-color:var(--p);background:var(--p);color:#fff;}
+
+    /* Form inputs */
+    label{display:block;font-weight:600;font-size:.875rem;margin-bottom:.38rem;}
+    select,input[type=text]{width:100%;padding:.68rem .95rem;border:1.5px solid var(--bd);
+      border-radius:10px;font-size:.88rem;outline:none;transition:border-color .2s;background:#fff;}
+    select:focus,input[type=text]:focus{border-color:var(--p);}
+    .fgrp{margin-bottom:1rem;}
+    .fhint{font-size:.75rem;color:var(--mu);margin-top:.28rem;}
+
+    /* Buttons */
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;
+      padding:.68rem 1.5rem;border-radius:10px;font-size:.88rem;font-weight:600;cursor:pointer;border:none;transition:all .2s;}
+    .btn-p{background:var(--p);color:#fff;}
+    .btn-p:hover:not(:disabled){background:#4338CA;transform:translateY(-1px);box-shadow:0 4px 12px rgba(79,70,229,.3);}
+    .btn-p:disabled{background:#A5B4FC;cursor:not-allowed;}
+    .btn-o{background:#fff;color:var(--p);border:2px solid var(--p);}
+    .btn-o:hover{background:#EEF2FF;}
+    .btn-sm{padding:.45rem .9rem;font-size:.8rem;}
+    .link-btn{background:none;border:none;color:var(--mu);font-size:.78rem;cursor:pointer;text-decoration:underline;padding:.25rem 0;}
+    .link-btn:hover{color:var(--p);}
+
+    /* Combo bar */
+    .combo-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.65rem;
+      background:linear-gradient(135deg,#EEF2FF,#F5F3FF);border-radius:12px;
+      padding:.9rem 1.15rem;margin-bottom:1.1rem;border:1.5px solid #C7D2FE;}
+    .combo-info .clbl{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--pl);}
+    .combo-info .cval{font-size:.97rem;font-weight:800;color:var(--p);margin-top:.1rem;}
+    .combo-info .csub{font-size:.78rem;color:var(--mu);}
+    .combo-actions{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;}
+
+    /* Top 8 ranking */
+    .rank8-list{display:flex;flex-direction:column;gap:.42rem;}
+    .r8row{display:flex;align-items:center;gap:.6rem;padding:.58rem .7rem;border-radius:9px;background:#F8FAFC;transition:background .2s;}
+    .r8row.r8hl{background:#EEF2FF;border:1.5px solid #C7D2FE;}
+    .r8pos{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;
+      font-weight:800;font-size:.76rem;flex-shrink:0;}
+    .pos1{background:#FEF3C7;color:#B45309;} .pos2{background:#F1F5F9;color:#475569;} .pos3{background:#FFE4E6;color:#BE123C;}
+    .posn{background:#F1F5F9;color:#94A3B8;}
+    .r8name{flex:1;font-size:.85rem;font-weight:600;min-width:0;}
+    .r8bar{width:100px;height:8px;background:var(--bd);border-radius:999px;overflow:hidden;flex-shrink:0;}
+    .r8fill{height:100%;border-radius:999px;}
+    .r8pct{font-size:.83rem;font-weight:800;width:36px;text-align:right;flex-shrink:0;}
+    .r8you{font-size:.67rem;background:#C7D2FE;color:#3730A3;padding:.1rem .4rem;border-radius:4px;font-weight:700;flex-shrink:0;}
+
+    /* Career insight */
+    .insight-card{background:linear-gradient(135deg,#ECFDF5,#F0FDF4);border:1.5px solid #A7F3D0;border-radius:12px;padding:1rem 1.2rem;}
+    .insight-plan{display:inline-flex;align-items:center;gap:.4rem;font-size:.72rem;font-weight:700;
+      text-transform:uppercase;letter-spacing:.07em;color:#065F46;margin-bottom:.5rem;}
+    .insight-text{font-size:.85rem;line-height:1.65;color:var(--tx);}
+
+    /* Result grid */
+    .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem;}
+    @media(max-width:560px){.rgrid{grid-template-columns:1fr;}}
+    .chart-wrap{position:relative;height:220px;}
+
+    /* MBTI */
+    .mbti-badge{font-size:2.6rem;font-weight:900;color:var(--p);text-align:center;letter-spacing:.12em;padding:.35rem 0;}
+    .mbti-desc{font-size:.82rem;color:var(--mu);text-align:center;line-height:1.55;padding:0 .35rem;}
+    .mbti-chips{display:flex;gap:.3rem;flex-wrap:wrap;justify-content:center;margin-top:.75rem;}
+    .chip{padding:.2rem .55rem;border-radius:999px;font-size:.71rem;font-weight:600;background:#EEF2FF;color:var(--p);}
+
+    /* Big Five */
+    .b5row{margin-bottom:.85rem;}
+    .b5lrow{display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:.28rem;}
+    .b5desc{font-size:.71rem;color:#94A3B8;}
+    .bbar{height:9px;background:var(--bd);border-radius:999px;overflow:hidden;}
+    .bfill{height:100%;border-radius:999px;transition:width 1s ease;}
+
+    /* Gauge */
+    .gauge-wrap{display:flex;flex-direction:column;align-items:center;padding:.35rem 0;}
+    .gauge-arc-bg{fill:none;stroke:var(--bd);stroke-width:14;stroke-linecap:round;}
+    .gauge-arc-fill{fill:none;stroke-width:14;stroke-linecap:round;stroke-dasharray:0 210;transition:stroke-dasharray 1.3s ease,stroke .4s;}
+    .gval{font-size:1.9rem;font-weight:800;text-align:center;margin-top:.28rem;}
+    .glbl{font-size:.75rem;color:var(--mu);text-align:center;}
+    .fdim{display:flex;align-items:center;gap:.5rem;margin-bottom:.42rem;font-size:.78rem;}
+    .fdim-name{width:118px;color:var(--mu);flex-shrink:0;}
+    .fdim-bar{flex:1;height:7px;background:var(--bd);border-radius:999px;overflow:hidden;}
+    .fdim-fill{height:100%;border-radius:999px;transition:width .9s ease;}
+    .fdim-val{width:34px;text-align:right;font-weight:700;}
+
+    /* Tags */
+    .tag{display:inline-block;padding:.2rem .52rem;border-radius:6px;font-size:.72rem;font-weight:600;margin:.17rem;}
+    .tbl{background:#DBEAFE;color:#1D4ED8;} .tgr{background:#D1FAE5;color:#065F46;}
+    .tpu{background:#EDE9FE;color:#5B21B6;} .tor{background:#FEF3C7;color:#92400E;} .tcy{background:#CFFAFE;color:#0E7490;}
+
+    /* Rankings table */
+    .tscroll{overflow-x:auto;}
+    table{width:100%;border-collapse:collapse;font-size:.81rem;min-width:480px;}
+    thead tr{background:#F8FAFC;}
+    th{padding:.6rem .85rem;text-align:left;font-weight:700;color:var(--mu);font-size:.72rem;
+      text-transform:uppercase;letter-spacing:.05em;border-bottom:2px solid var(--bd);}
+    td{padding:.6rem .85rem;border-bottom:1px solid var(--bd);vertical-align:middle;}
+    tr.hl td{background:#EEF2FF;color:var(--p);font-weight:600;}
+    tr:last-child td{border-bottom:none;}
+    .rbadge{display:inline-flex;align-items:center;justify-content:center;
+      width:23px;height:23px;border-radius:6px;font-weight:800;font-size:.74rem;}
+    .r1{background:#FEF3C7;color:#B45309;} .r2{background:#F1F5F9;color:#475569;}
+    .r3{background:#FFE4E6;color:#BE123C;} .rn{background:#F8FAFC;color:#94A3B8;}
+    .tier{padding:.16rem .45rem;border-radius:5px;font-size:.68rem;font-weight:700;white-space:nowrap;}
+    .ti{background:#FEF3C7;color:#92400E;} .tn{background:#D1FAE5;color:#065F46;}
+    .tb{background:#DBEAFE;color:#1D4ED8;} .tii{background:#EDE9FE;color:#5B21B6;}
+    .tdd{background:#FFE4E6;color:#BE123C;} .tpr{background:#F1F5F9;color:#475569;}
+    .tnote{font-size:.71rem;color:#94A3B8;margin-top:.6rem;line-height:1.5;}
+
+    .alert-i{padding:.7rem .95rem;border-radius:9px;font-size:.84rem;
+      background:#EFF6FF;color:#1D4ED8;border-left:4px solid #3B82F6;margin-bottom:.95rem;}
+    .hidden{display:none!important;}
+    #s1,#s2,#s3{animation:up .3s ease;}
+    @keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🎓 Engineering Fit Analyzer</h1>
+  <p>Answer once · Explore any branch &amp; college combination · India Edition</p>
+</header>
+
+<div class="stepbar">
+  <div class="stp active" id="se1"><div class="snum">1</div><span>Profile &amp; Quiz</span></div>
+  <div class="scon" id="sc1"></div>
+  <div class="stp" id="se2"><div class="snum">2</div><span>Branch &amp; College</span></div>
+  <div class="scon" id="sc2"></div>
+  <div class="stp" id="se3"><div class="snum">3</div><span>Your Report</span></div>
+</div>
+
+<div class="wrap">
+
+<!-- ══ STEP 1 ══ -->
+<div id="s1">
+
+  <!-- Career Plan -->
+  <div class="card">
+    <div class="ctitle">🎯 What is your current plan after engineering?</div>
+    <div class="plan-grid">
+      <label class="popt"><input type="radio" name="plan" value="placement"><span><em>🏢</em>Campus Placements</span></label>
+      <label class="popt"><input type="radio" name="plan" value="higherstudies"><span><em>🎓</em>M.Tech / MS Abroad</span></label>
+      <label class="popt"><input type="radio" name="plan" value="research"><span><em>🔬</em>Research &amp; PhD</span></label>
+      <label class="popt"><input type="radio" name="plan" value="startup"><span><em>🚀</em>Startup / Business</span></label>
+      <label class="popt"><input type="radio" name="plan" value="govt"><span><em>🏛️</em>Government / PSU</span></label>
+      <label class="popt"><input type="radio" name="plan" value="unclear"><span><em>🤔</em>Not sure yet</span></label>
+    </div>
+  </div>
+
+  <!-- Favourite Topics -->
+  <div class="card">
+    <div class="ctitle">📐 Favourite Class 11 &amp; 12 Topics <span style="font-size:.78rem;font-weight:400;color:var(--mu);margin-left:.4rem">Select all that you enjoy or excel in</span></div>
+    <div class="topic-group">
+      <div class="tg-label">⚡ Physics</div>
+      <div class="topic-pills" id="tp-phy"></div>
+    </div>
+    <div class="topic-group">
+      <div class="tg-label">🧪 Chemistry</div>
+      <div class="topic-pills" id="tp-che"></div>
+    </div>
+    <div class="topic-group">
+      <div class="tg-label">📊 Mathematics</div>
+      <div class="topic-pills" id="tp-mat"></div>
+    </div>
+  </div>
+
+  <!-- Personality Quiz -->
+  <div class="card">
+    <div class="ctitle">🧠 Personality &amp; Interest Assessment <span style="font-size:.78rem;font-weight:400;color:var(--mu);margin-left:.4rem">12 questions · Rate 1–5</span></div>
+    <div class="alert-i">Rate each statement 1 (Strongly Disagree) → 5 (Strongly Agree). Answer based on your natural tendencies — no right or wrong answers.</div>
+    <div class="scale-hdr">
+      <div class="qtxt" style="font-size:.7rem;color:var(--mu);font-style:italic">← Disagree &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Agree →</div>
+      <div class="rbgroup">
+        <div class="rbl">1</div><div class="rbl">2</div><div class="rbl">3</div><div class="rbl">4</div><div class="rbl">5</div>
+      </div>
+    </div>
+    <div id="qlist"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:1.15rem;flex-wrap:wrap;gap:.6rem;">
+      <span id="qcount" style="font-size:.81rem;color:var(--mu)">0 of 12 answered</span>
+      <button class="btn btn-p" id="contBtn" onclick="goStep2()" disabled style="padding:.72rem 1.8rem;font-size:.92rem">Continue →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ STEP 2 ══ -->
+<div id="s2" class="hidden">
+  <div class="card">
+    <div class="ctitle">🏫 Choose a Branch &amp; College Combination</div>
+    <p style="font-size:.84rem;color:var(--mu);margin-bottom:1.1rem">Your quiz is saved. Pick any combination and get an instant report. Come back here to try another — no need to retake the quiz.</p>
+    <div class="fgrp">
+      <label for="bsel">Engineering Branch</label>
+      <select id="bsel"><option value="">— Select branch —</option></select>
+    </div>
+    <div class="fgrp">
+      <label for="cin">College Name</label>
+      <input type="text" id="cin" placeholder="e.g. IIT Bombay, NIT Trichy, VIT Vellore" list="cdl">
+      <datalist id="cdl"></datalist>
+      <p class="fhint">Start typing for autocomplete suggestions.</p>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:1.4rem;flex-wrap:wrap;gap:.65rem;">
+      <button class="link-btn" onclick="setStep(1)">← Retake Quiz</button>
+      <button class="btn btn-p" onclick="runReport()" style="padding:.8rem 2rem;font-size:.92rem">Get My Report →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ STEP 3 ══ -->
+<div id="s3" class="hidden">
+
+  <!-- Combo bar -->
+  <div class="combo-bar">
+    <div class="combo-info">
+      <div class="clbl">Currently viewing</div>
+      <div class="cval" id="cval">—</div>
+      <div class="csub" id="csub">—</div>
+    </div>
+    <div class="combo-actions">
+      <button class="btn btn-o btn-sm" onclick="setStep(2)">↩ Try Another Combination</button>
+      <button class="link-btn" onclick="setStep(1)">Retake Quiz</button>
+    </div>
+  </div>
+
+  <!-- Top 8 Branch Rankings -->
+  <div class="card">
+    <div class="ctitle">🏆 Your Top 8 Branch Matches</div>
+    <p style="font-size:.8rem;color:var(--mu);margin-bottom:.85rem">Ranked by overall fit across personality, subject interests &amp; career plan. Your selected branch is highlighted.</p>
+    <div class="rank8-list" id="rank8"></div>
+  </div>
+
+  <!-- Career Plan Insight -->
+  <div class="card">
+    <div class="ctitle">💡 Career Plan Insight</div>
+    <div class="insight-card">
+      <div class="insight-plan" id="iplan">—</div>
+      <div class="insight-text" id="itext">—</div>
+    </div>
+  </div>
+
+  <!-- Personality -->
+  <div class="rgrid">
+    <div class="card">
+      <div class="ctitle">🎯 RIASEC Interest Profile</div>
+      <div class="chart-wrap"><canvas id="rc"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ctitle">🧬 MBTI Personality Type</div>
+      <div class="mbti-badge" id="mbtiT">—</div>
+      <div class="mbti-desc" id="mbtiD"></div>
+      <div class="mbti-chips" id="mbtiC"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ctitle">🌊 Big Five (OCEAN) Personality</div>
+    <div id="b5"></div>
+  </div>
+
+  <!-- Fitness gauges -->
+  <div class="rgrid">
+    <div class="card">
+      <div class="ctitle">⚡ Branch Fitness</div>
+      <div class="gauge-wrap">
+        <svg viewBox="0 0 160 90" width="160" height="90">
+          <path class="gauge-arc-bg" d="M 15 80 A 65 65 0 0 1 145 80"/>
+          <path class="gauge-arc-fill" id="barc" d="M 15 80 A 65 65 0 0 1 145 80"/>
+        </svg>
+        <div class="gval" id="bfv">—</div><div class="glbl" id="bfl"></div>
+      </div>
+      <div id="bfb"></div>
+    </div>
+    <div class="card">
+      <div class="ctitle">🏛️ College Fitness</div>
+      <div class="gauge-wrap">
+        <svg viewBox="0 0 160 90" width="160" height="90">
+          <path class="gauge-arc-bg" d="M 15 80 A 65 65 0 0 1 145 80"/>
+          <path class="gauge-arc-fill" id="carc" d="M 15 80 A 65 65 0 0 1 145 80"/>
+        </svg>
+        <div class="gval" id="cfv">—</div><div class="glbl" id="cfl"></div>
+      </div>
+      <div id="cfb"></div>
+    </div>
+  </div>
+
+  <!-- Syllabus -->
+  <div class="card">
+    <div class="ctitle">📚 Branch Syllabus — <span id="sTitle" style="color:var(--p)"></span></div>
+    <div id="sylDiv"></div>
+  </div>
+
+  <!-- College rankings -->
+  <div class="card">
+    <div class="ctitle">🏛️ Top Colleges — <span id="rTitle" style="color:var(--p)"></span></div>
+    <div class="tscroll" id="rankDiv"></div>
+  </div>
+
+</div><!-- /s3 -->
+</div><!-- /wrap -->
+
+<script>
+// ══════════════════════════════════════════════
+// DATA — BRANCHES (13 branches)
+// ══════════════════════════════════════════════
+const BR = {
+  CSE:{name:"Computer Science & Engineering",
+    ri:{R:.40,I:.90,A:.60,S:.30,E:.55,C:.75},mb:{EI:'I',SN:'N',TF:'T',JP:'J'},oc:{O:.75,C:.80,E:.45,A:.50,N:.25},
+    syl:{y1:["Engineering Mathematics","Physics","Chemistry","Programming in C","Digital Logic"],
+         y2:["Data Structures","Discrete Maths","OOP","Computer Organization","Probability & Stats"],
+         y3:["Algorithms","Operating Systems","DBMS","Computer Networks","Theory of Computation","Software Engg"],
+         y4:["Compiler Design","Machine Learning","Cloud Computing","Distributed Systems","Elective Project"],
+         el:["Artificial Intelligence","Deep Learning","Cybersecurity","Blockchain","NLP","Computer Vision","IoT"],
+         ca:["Software Engineer","Data Scientist","ML Engineer","Full Stack Dev","DevOps Engineer","Product Manager","Research Scientist"]}},
+  ECE:{name:"Electronics & Communication Engineering",
+    ri:{R:.80,I:.85,A:.45,S:.20,E:.35,C:.65},mb:{EI:'I',SN:'N',TF:'T',JP:'J'},oc:{O:.65,C:.80,E:.40,A:.45,N:.25},
+    syl:{y1:["Engineering Maths","Physics","Basic Electronics","Programming","Workshop"],
+         y2:["Network Theory","Electronic Devices","Signals & Systems","Digital Electronics","EM Theory"],
+         y3:["Analog Circuits","Communication Systems","Microprocessors","VLSI Design","Control Systems","DSP"],
+         y4:["RF Engineering","Wireless Communication","Embedded Systems","Optical Fiber","Elective Project"],
+         el:["5G/6G Networks","IoT Systems","MEMS","Radar Engineering","Satellite Communication","FPGA Design"],
+         ca:["VLSI Engineer","Embedded Systems Dev","RF/Telecom Engineer","Signal Processing Engg","Hardware Design Engg","ISRO/DRDO Scientist"]}},
+  ME:{name:"Mechanical Engineering",
+    ri:{R:.90,I:.75,A:.50,S:.30,E:.45,C:.65},mb:{EI:'I',SN:'S',TF:'T',JP:'J'},oc:{O:.55,C:.80,E:.45,A:.50,N:.25},
+    syl:{y1:["Engineering Mechanics","Thermodynamics","Engineering Drawing","Materials Science","Workshop"],
+         y2:["Fluid Mechanics","Solid Mechanics","Manufacturing Processes","Kinematics","Heat Transfer"],
+         y3:["Machine Design","Dynamics of Machinery","Metrology","CAD/CAM","Industrial Engineering","Control Engg"],
+         y4:["Automotive Engineering","Robotics","FEM/FEA","Operations Research","Elective Project"],
+         el:["Additive Manufacturing","Renewable Energy","Mechatronics","Advanced Manufacturing","CFD"],
+         ca:["Design Engineer","Manufacturing Engineer","R&D Engineer","Automotive Engineer","Project Manager","PSU via GATE","Robotics Engineer"]}},
+  CE:{name:"Civil Engineering",
+    ri:{R:.80,I:.65,A:.40,S:.55,E:.55,C:.75},mb:{EI:'E',SN:'S',TF:'T',JP:'J'},oc:{O:.50,C:.85,E:.55,A:.60,N:.25},
+    syl:{y1:["Engineering Mechanics","Surveying","Engineering Drawing","Building Materials","Environmental Science"],
+         y2:["Structural Analysis","Fluid Mechanics","Geotechnical Engineering","Concrete Technology","Hydraulics"],
+         y3:["RCC & Steel Design","Transportation Engineering","Environmental Engineering","Foundation Engineering","Hydrology"],
+         y4:["Construction Management","Remote Sensing & GIS","Urban Planning","Bridge Engineering","Elective Project"],
+         el:["Smart Cities","Earthquake Engineering","BIM","Water Resource Management","Pavement Engineering"],
+         ca:["Structural Engineer","Site Engineer","Urban Planner","Project Manager","PSU / UPSC Civil Services","Consultant"]}},
+  EE:{name:"Electrical Engineering",
+    ri:{R:.75,I:.85,A:.35,S:.25,E:.40,C:.70},mb:{EI:'I',SN:'S',TF:'T',JP:'J'},oc:{O:.60,C:.85,E:.40,A:.45,N:.25},
+    syl:{y1:["Circuit Theory","Engineering Maths","Physics","Workshop","Programming"],
+         y2:["Electromagnetic Fields","Electronic Devices","Network Analysis","Electrical Machines","Signals & Systems"],
+         y3:["Power Systems","Control Systems","Power Electronics","Microcontrollers","Measurement & Instrumentation"],
+         y4:["HVDC Transmission","Renewable Energy Systems","Smart Grid","Drives","Elective Project"],
+         el:["Electric Vehicles","Solar/Wind Energy","FACTS Devices","Protection Systems","Industrial Automation"],
+         ca:["Power System Engineer","Control Systems Engineer","Electrical Design Engineer","EV Engineer","PSU via GATE","Utility Engineer"]}},
+  CHE:{name:"Chemical Engineering",
+    ri:{R:.65,I:.90,A:.30,S:.30,E:.40,C:.80},mb:{EI:'I',SN:'N',TF:'T',JP:'J'},oc:{O:.70,C:.90,E:.40,A:.45,N:.20},
+    syl:{y1:["Engineering Chemistry","Engineering Maths","Thermodynamics","Physics","Programming"],
+         y2:["Fluid Mechanics","Mass Transfer","Heat Transfer","Chemical Process Calculations","Organic Chemistry"],
+         y3:["Chemical Reaction Engineering","Process Control","Transport Phenomena","Separation Processes","Numerical Methods"],
+         y4:["Process Design & Economics","Biochemical Engineering","Petroleum Refining","Safety Engineering","Elective Project"],
+         el:["Nanotechnology","Polymer Engineering","Green Chemistry","Pharmaceutical Engineering","Energy Systems"],
+         ca:["Process Engineer","R&D Chemist","Petroleum Engineer","Environmental Engineer","Pharmaceutical Engineer","PSU via GATE"]}},
+  IT:{name:"Information Technology",
+    ri:{R:.35,I:.80,A:.55,S:.45,E:.65,C:.80},mb:{EI:'I',SN:'N',TF:'T',JP:'J'},oc:{O:.75,C:.75,E:.50,A:.55,N:.30},
+    syl:{y1:["Programming Fundamentals","Discrete Mathematics","Digital Logic","Web Technologies","Communication Skills"],
+         y2:["Data Structures","OOP","Database Systems","Web Development","Computer Networks"],
+         y3:["Software Engineering","Operating Systems","Information Security","Cloud Computing","UI/UX Design"],
+         y4:["Data Analytics","Agile/DevOps","Mobile App Dev","Enterprise Systems","Elective Project"],
+         el:["Machine Learning","Blockchain","Big Data Analytics","AR/VR","Cybersecurity"],
+         ca:["Software Developer","Web Developer","Data Analyst","Business Analyst","IT Consultant","Product Manager"]}},
+  Aerospace:{name:"Aerospace Engineering",
+    ri:{R:.80,I:.95,A:.50,S:.20,E:.40,C:.55},mb:{EI:'I',SN:'N',TF:'T',JP:'J'},oc:{O:.85,C:.80,E:.40,A:.40,N:.20},
+    syl:{y1:["Engineering Maths","Aerodynamics Intro","Physics","Materials Science","Engineering Drawing"],
+         y2:["Fluid Mechanics","Thermodynamics","Structural Analysis","Aerodynamics","Propulsion"],
+         y3:["Flight Mechanics","Aircraft Structures","Gas Dynamics","Avionics","CFD","Space Technology"],
+         y4:["Rocket Propulsion","Orbital Mechanics","Control Systems","Aircraft Design Project","Electives"],
+         el:["Satellite Systems","UAV Design","Space Mission Planning","Hypersonic Aerodynamics","Composite Materials"],
+         ca:["Aerospace Design Engineer","ISRO/DRDO Scientist","Flight Test Engineer","CFD Analyst","Defense R&D","Aviation Engineer"]}},
+  Biotech:{name:"Biotechnology Engineering",
+    ri:{R:.50,I:.90,A:.50,S:.65,E:.35,C:.60},mb:{EI:'I',SN:'N',TF:'T',JP:'J'},oc:{O:.85,C:.75,E:.45,A:.65,N:.30},
+    syl:{y1:["Biology & Biochemistry","Chemistry","Engineering Maths","Cell Biology","Microbiology"],
+         y2:["Genetics","Molecular Biology","Biophysics","Biostatistics","Enzyme Technology"],
+         y3:["Genetic Engineering","Bioprocess Engineering","Immunology","Bioinformatics","Fermentation Technology"],
+         y4:["Drug Delivery Systems","Genomics & Proteomics","Biomedical Devices","Industrial Biotechnology","Elective Project"],
+         el:["CRISPR Technology","Synthetic Biology","Bioinformatics & AI","Pharmacogenomics","Environmental Biotech"],
+         ca:["Research Scientist","Bioprocess Engineer","Clinical Research Associate","Bioinformatics Analyst","Pharmaceutical Engineer","CSIR Scientist"]}},
+  Materials:{name:"Materials Science & Engineering",
+    ri:{R:.70,I:.80,A:.45,S:.30,E:.35,C:.70},mb:{EI:'I',SN:'N',TF:'T',JP:'J'},oc:{O:.70,C:.80,E:.40,A:.45,N:.25},
+    syl:{y1:["Engineering Maths","Physics","Chemistry","Crystal Structures","Engineering Drawing"],
+         y2:["Thermodynamics of Materials","Phase Diagrams","Mechanical Behavior","Electronic Properties","Characterization Techniques"],
+         y3:["Metals & Alloys","Ceramics","Polymers & Composites","Semiconductor Materials","Corrosion Engineering"],
+         y4:["Nanomaterials","Biomaterials","Smart Materials","Thin Films","Elective Project"],
+         el:["Energy Storage Materials","Magnetic Materials","Computational Materials Science","Additive Manufacturing","2D Materials"],
+         ca:["Materials Research Scientist","Metallurgical Engineer","Quality Engineer","Nano-tech Researcher","Battery Engineer","Defense Labs Scientist"]}},
+  EI:{name:"Electronics & Instrumentation Engineering",
+    ri:{R:.65,I:.85,A:.40,S:.25,E:.35,C:.80},mb:{EI:'I',SN:'S',TF:'T',JP:'J'},oc:{O:.60,C:.85,E:.40,A:.45,N:.25},
+    syl:{y1:["Engineering Maths","Physics","Basic Electronics","Programming","Engineering Drawing"],
+         y2:["Electrical Circuits","Electronic Devices","Sensors & Transducers","Signals & Systems","Measurement Fundamentals"],
+         y3:["Process Control & Instrumentation","Analytical Instruments","Industrial Automation","Control Systems","VLSI & Embedded","Biomedical Instrumentation"],
+         y4:["SCADA & DCS Systems","Smart Sensors & IoT","Advanced Process Control","Instrumentation Design Project","Electives"],
+         el:["Industrial IoT","Robotics & Automation","Fibre Optic Sensors","Nano-Instrumentation","AI in Process Control","Condition Monitoring"],
+         ca:["Instrumentation Engineer","Process Control Engineer","Automation Engineer","Biomedical Engineer","R&D Engineer","PSU via GATE","Test & Measurement Engineer"]}},
+  MC:{name:"Mathematics & Computing",
+    ri:{R:.20,I:.95,A:.55,S:.25,E:.45,C:.70},mb:{EI:'I',SN:'N',TF:'T',JP:'J'},oc:{O:.90,C:.80,E:.35,A:.45,N:.25},
+    syl:{y1:["Calculus & Real Analysis","Linear Algebra","Discrete Mathematics","Programming in C/Python","Statistics & Probability"],
+         y2:["Abstract Algebra","Numerical Methods","Data Structures & Algorithms","Operations Research","Differential Equations"],
+         y3:["Combinatorics","Graph Theory","Cryptography & Number Theory","Machine Learning Foundations","Optimisation Theory","Stochastic Processes"],
+         y4:["Deep Learning","Computational Complexity","Financial Mathematics","Research Project","Electives"],
+         el:["Quantum Computing","Coding Theory","Game Theory","Topological Data Analysis","Reinforcement Learning","Algebraic Geometry"],
+         ca:["Data Scientist","Quantitative Analyst","Research Scientist","Cryptographer","Actuary","ML Engineer","Operations Research Analyst","PhD / Academia"]}},
+  Mining:{name:"Mining Engineering",
+    ri:{R:.92,I:.70,A:.25,S:.40,E:.55,C:.65},mb:{EI:'E',SN:'S',TF:'T',JP:'J'},oc:{O:.50,C:.75,E:.60,A:.55,N:.30},
+    syl:{y1:["Engineering Mechanics","Engineering Maths","Chemistry","Physics","Engineering Drawing"],
+         y2:["Geology & Mineralogy","Rock Mechanics","Mining Methods (Surface & UG)","Mine Surveying","Explosives & Blasting"],
+         y3:["Mine Ventilation","Mine Planning & Design","Surface Mining Technology","Underground Mining Systems","Mine Safety & Legislation"],
+         y4:["Mineral Economics & Management","Environmental Impact Assessment","Mine Automation","Elective Project","Industrial Training"],
+         el:["Deep Rock Mining","Coal Mining Systems","GIS in Mining","Mine Robotics & Automation","Mineral Processing","Geotechnical Engineering"],
+         ca:["Mining Engineer (Coal India / NMDC / HZL)","Mining Consultant","PSU via GATE (Mining)","Environmental Engineer","Geotechnical Engineer","DGMS Inspector","Mine Automation Specialist"]}}
+};
+
+// ══════════════════════════════════════════════
+// DATA — COLLEGES (NIRF 2024 approximate)
+// ══════════════════════════════════════════════
+const CL = [
+  {name:"IIT Madras",           tier:"IIT",  nirf:1,  st:"Tamil Nadu",      br:{CSE:1,ECE:2,ME:1,CE:2,CHE:1,EE:1,Aerospace:3,EI:2}},
+  {name:"IIT Delhi",            tier:"IIT",  nirf:2,  st:"Delhi",           br:{CSE:2,ECE:1,ME:3,CE:3,CHE:3,EE:2,Materials:1,MC:1}},
+  {name:"IIT Bombay",           tier:"IIT",  nirf:3,  st:"Maharashtra",     br:{CSE:3,ECE:3,ME:2,CE:1,CHE:2,EE:3,Aerospace:1,MC:3}},
+  {name:"IIT Kanpur",           tier:"IIT",  nirf:4,  st:"Uttar Pradesh",   br:{CSE:4,ECE:4,ME:4,EE:4,Aerospace:2,Materials:2,MC:4}},
+  {name:"IIT Kharagpur",        tier:"IIT",  nirf:5,  st:"West Bengal",     br:{CSE:5,ME:5,CE:4,ECE:5,Aerospace:4,Materials:3,EI:1,Mining:1}},
+  {name:"IIT Roorkee",          tier:"IIT",  nirf:6,  st:"Uttarakhand",     br:{CE:5,ECE:6,EE:5,ME:6,CHE:4,CSE:6,MC:2,Mining:2}},
+  {name:"IIT Guwahati",         tier:"IIT",  nirf:7,  st:"Assam",           br:{CSE:7,ECE:7,ME:7,CHE:5,Biotech:3,EI:4}},
+  {name:"IIT Hyderabad",        tier:"IIT",  nirf:8,  st:"Telangana",       br:{CSE:8,ECE:8,Materials:4,Biotech:4}},
+  {name:"IIT BHU (Varanasi)",   tier:"IIT",  nirf:10, st:"Uttar Pradesh",   br:{ME:8,CE:6,ECE:9,Materials:5,CHE:6,MC:5,Mining:3}},
+  {name:"IIT Indore",           tier:"IIT",  nirf:14, st:"Madhya Pradesh",  br:{CSE:9,ECE:10,MC:8}},
+  {name:"IIT Gandhinagar",      tier:"IIT",  nirf:15, st:"Gujarat",         br:{CE:7,Biotech:5,Materials:6}},
+  {name:"IIT (ISM) Dhanbad",    tier:"IIT",  nirf:18, st:"Jharkhand",       br:{ME:9,CHE:7,Materials:7,CE:8,Mining:4}},
+  {name:"IIT Patna",            tier:"IIT",  nirf:20, st:"Bihar",           br:{CSE:12,ECE:12,ME:10,EI:8}},
+  {name:"IIT Jodhpur",          tier:"IIT",  nirf:22, st:"Rajasthan",       br:{CSE:13,ECE:13,MC:9}},
+  {name:"IIT Mandi",            tier:"IIT",  nirf:25, st:"Himachal Pradesh",br:{ECE:15,ME:12}},
+  {name:"NIT Trichy",           tier:"NIT",  nirf:9,  st:"Tamil Nadu",      br:{ME:11,CE:9,ECE:11,EE:6,CSE:10,CHE:8,EI:5}},
+  {name:"NIT Surathkal",        tier:"NIT",  nirf:11, st:"Karnataka",       br:{ME:12,CE:10,ECE:12,CSE:11,IT:2,EI:6}},
+  {name:"NIT Warangal",         tier:"NIT",  nirf:12, st:"Telangana",       br:{ECE:13,ME:13,CE:11,CSE:12,EE:7,EI:7}},
+  {name:"NIT Rourkela",         tier:"NIT",  nirf:13, st:"Odisha",          br:{ME:14,CE:12,ECE:14,CHE:9,EE:8,Materials:8,EI:9,Mining:5}},
+  {name:"NIT Calicut",          tier:"NIT",  nirf:14, st:"Kerala",          br:{CSE:13,ECE:15,CE:13,EI:10}},
+  {name:"MNNIT Allahabad",      tier:"NIT",  nirf:16, st:"Uttar Pradesh",   br:{CSE:14,ECE:16,ME:15}},
+  {name:"VNIT Nagpur",          tier:"NIT",  nirf:17, st:"Maharashtra",     br:{ME:16,CE:14,ECE:17,EE:9}},
+  {name:"NIT Kurukshetra",      tier:"NIT",  nirf:19, st:"Haryana",         br:{EE:10,CSE:15,ECE:18,ME:17,EI:12}},
+  {name:"NIT Jamshedpur",       tier:"NIT",  nirf:21, st:"Jharkhand",       br:{ME:18,CE:15,Materials:9,Mining:6}},
+  {name:"SVNIT Surat",          tier:"NIT",  nirf:22, st:"Gujarat",         br:{CHE:10,CE:16,ME:19}},
+  {name:"MANIT Bhopal",         tier:"NIT",  nirf:23, st:"Madhya Pradesh",  br:{CE:17,ME:20,ECE:19,EE:11,EI:13}},
+  {name:"NIT Durgapur",         tier:"NIT",  nirf:24, st:"West Bengal",     br:{ME:21,ECE:20,EE:12,Materials:10,EI:11,Mining:7}},
+  {name:"BITS Pilani",          tier:"BITS", nirf:16, st:"Rajasthan",       br:{CSE:8,ECE:8,ME:11,CHE:7,EE:5,IT:1}},
+  {name:"BITS Goa",             tier:"BITS", nirf:35, st:"Goa",             br:{CSE:17,ECE:22}},
+  {name:"BITS Hyderabad",       tier:"BITS", nirf:30, st:"Telangana",       br:{CSE:18,ECE:21,ME:22,CHE:12}},
+  {name:"IIIT Hyderabad",       tier:"IIIT", nirf:20, st:"Telangana",       br:{CSE:14,ECE:10,IT:3}},
+  {name:"IIIT Delhi",           tier:"IIIT", nirf:26, st:"Delhi",           br:{CSE:16,ECE:14,IT:4}},
+  {name:"IIIT Bangalore",       tier:"IIIT", nirf:28, st:"Karnataka",       br:{CSE:17,IT:5}},
+  {name:"IIIT Allahabad",       tier:"IIIT", nirf:29, st:"Uttar Pradesh",   br:{CSE:18,IT:6}},
+  {name:"Jadavpur University",  tier:"DU",   nirf:8,  st:"West Bengal",     br:{CSE:9,ECE:9,ME:9,CE:8,CHE:8,EE:3,EI:3,MC:6,Mining:8}},
+  {name:"Anna University (CEG)",tier:"DU",   nirf:11, st:"Tamil Nadu",      br:{CSE:11,ECE:11,CE:10,ME:12,CHE:10,EI:14}},
+  {name:"DTU Delhi",            tier:"DU",   nirf:28, st:"Delhi",           br:{CSE:20,ECE:17,ME:16,CE:18,MC:10}},
+  {name:"NSIT Delhi",           tier:"DU",   nirf:35, st:"Delhi",           br:{CSE:21,ECE:18,IT:7}},
+  {name:"COEP Pune",            tier:"DU",   nirf:36, st:"Maharashtra",     br:{ME:17,CE:19,ECE:19,EE:13,EI:15}},
+  {name:"VIT Vellore",          tier:"Private",nirf:11,st:"Tamil Nadu",     br:{CSE:22,ECE:23,ME:20,IT:8,Biotech:6}},
+  {name:"SRM Institute",        tier:"Private",nirf:25,st:"Tamil Nadu",     br:{CSE:25,ECE:24,ME:23}},
+  {name:"Manipal Institute of Technology",tier:"Private",nirf:22,st:"Karnataka",br:{CSE:23,ECE:22,ME:21,Biotech:7}},
+  {name:"Amrita School of Engineering",   tier:"Private",nirf:18,st:"Tamil Nadu", br:{CSE:24,ECE:25,Biotech:8}},
+  {name:"Thapar Institute",     tier:"Private",nirf:27,st:"Punjab",         br:{CSE:26,ECE:26,ME:24,CHE:13}},
+  {name:"PSG College of Technology",      tier:"Private",nirf:32,st:"Tamil Nadu", br:{ME:19,ECE:20,CSE:27}},
+  {name:"BMS College of Engineering",     tier:"Private",nirf:40,st:"Karnataka",  br:{CSE:28,ME:22,CE:20,ECE:27}},
+  {name:"PES University",       tier:"Private",nirf:38,st:"Karnataka",      br:{CSE:29,ECE:28}},
+  {name:"RV College of Engineering",      tier:"Private",nirf:37,st:"Karnataka",  br:{CSE:30,ME:23,ECE:29,CE:21}},
+];
+
+// ══════════════════════════════════════════════
+// DATA — QUIZ QUESTIONS (12)
+// ══════════════════════════════════════════════
+const QS = [
+  {grp:"🎯 Career Interests (RIASEC)", text:"I enjoy hands-on work — building, fixing, or operating physical systems and machinery.", d:{R:1}},
+  {grp:null, text:"I love diving into complex problems and keep going until I fully understand them.", d:{I:1}},
+  {grp:null, text:"I regularly come up with creative, unconventional approaches rather than following standard methods.", d:{A:1}},
+  {grp:null, text:"I feel most fulfilled when helping others learn, grow, or work through their challenges.", d:{S:1}},
+  {grp:null, text:"I naturally step up to lead groups, enjoy influencing outcomes, and like launching new initiatives.", d:{E:1}},
+  {grp:null, text:"I prefer clear rules, structured processes, and precise, methodical work with data or systems.", d:{C:1}},
+  {grp:"🌊 Personality Traits (Big Five)", text:"I'm curious across many fields and enjoy abstract, theoretical ideas beyond my immediate area.", d:{O:1}},
+  {grp:null, text:"I set high personal standards, plan carefully, and consistently follow through on commitments.", d:{CON:1}},
+  {grp:null, text:"I feel energized in social settings and am comfortable speaking up in large groups.", d:{EXT:1}},
+  {grp:null, text:"I stay calm under pressure and handle uncertainty without stress.", d:{NEU:-1}},
+  {grp:"🧬 Thinking Style (MBTI)", text:"When making decisions, I rely on objective logic rather than how it might affect people's feelings.", d:{TF:1}},
+  {grp:null, text:"I prefer thinking about future possibilities and patterns over focusing on concrete present facts.", d:{SN:1}},
+];
+
+// ══════════════════════════════════════════════
+// DATA — TOPICS
+// ══════════════════════════════════════════════
+const TOPICS = {
+  phy:["Mechanics","Electricity & Magnetism","Optics","Modern Physics","Thermodynamics","Waves & Sound","Semiconductors"],
+  che:["Physical Chemistry","Organic Chemistry","Inorganic Chemistry","Electrochemistry","Chemical Kinetics","Coordination Chemistry","Biomolecules"],
+  mat:["Calculus","Algebra","Trigonometry","Coordinate Geometry","Vectors & 3D","Probability & Statistics","Matrices & Determinants"]
+};
+
+// Topic affinity per branch (0-1). Missing key = 0.25 default.
+const TAF = {
+  "Mechanics":              {ME:.95,CE:.85,Aerospace:.92,Mining:.85,EE:.50,ECE:.45,CSE:.25,Materials:.65,EI:.40,CHE:.55,IT:.22,MC:.40,Biotech:.20},
+  "Electricity & Magnetism":{EE:.95,ECE:.92,EI:.90,CSE:.40,Materials:.60,ME:.45,CE:.25,CHE:.40,Aerospace:.55,IT:.35,MC:.45,Biotech:.20,Mining:.40},
+  "Optics":                 {ECE:.65,EI:.60,Materials:.55,Biotech:.30,Aerospace:.45,ME:.25,CSE:.20,EE:.30,CE:.15,CHE:.25,IT:.15,MC:.25,Mining:.15},
+  "Modern Physics":         {Materials:.80,Biotech:.55,ECE:.65,EE:.50,Aerospace:.55,CSE:.35,MC:.40,CHE:.45,ME:.25,EI:.50,CE:.15,IT:.30,Mining:.20},
+  "Thermodynamics":         {ME:.92,CHE:.88,Aerospace:.85,EE:.50,Materials:.75,Mining:.60,CE:.40,ECE:.30,EI:.35,CSE:.20,IT:.15,Biotech:.35,MC:.25},
+  "Waves & Sound":          {ECE:.72,EI:.65,ME:.55,Aerospace:.60,Materials:.40,CSE:.25,EE:.40,CHE:.20,CE:.20,IT:.20,Biotech:.25,MC:.30,Mining:.25},
+  "Semiconductors":         {ECE:.95,EI:.88,EE:.65,Materials:.75,CSE:.50,Biotech:.35,ME:.30,CHE:.35,Aerospace:.35,IT:.40,MC:.25,CE:.20,Mining:.20},
+  "Physical Chemistry":     {CHE:.95,Materials:.85,Biotech:.65,EI:.30,Mining:.60,CE:.30,ME:.35,ECE:.20,EE:.20,CSE:.15,IT:.15,MC:.25,Aerospace:.30},
+  "Organic Chemistry":      {CHE:.80,Biotech:.90,Materials:.55,Mining:.35,CE:.20,ME:.20,ECE:.15,EE:.15,CSE:.10,IT:.10,MC:.15,Aerospace:.15,EI:.15},
+  "Inorganic Chemistry":    {CHE:.75,Materials:.80,Mining:.55,Biotech:.50,CE:.35,ME:.30,ECE:.20,EE:.20,CSE:.10,IT:.10,MC:.15,Aerospace:.20,EI:.15},
+  "Electrochemistry":       {CHE:.88,Materials:.80,EE:.60,EI:.45,Biotech:.50,ECE:.40,Mining:.45,CE:.25,ME:.25,CSE:.15,IT:.15,MC:.20,Aerospace:.20},
+  "Chemical Kinetics":      {CHE:.92,Biotech:.65,Materials:.50,Mining:.40,ME:.25,CE:.20,ECE:.15,EE:.15,CSE:.10,IT:.10,MC:.20,Aerospace:.20,EI:.15},
+  "Coordination Chemistry": {CHE:.70,Materials:.65,Biotech:.55,Mining:.40,CE:.20,ME:.20,ECE:.10,EE:.10,CSE:.10,IT:.10,MC:.15,Aerospace:.15,EI:.10},
+  "Biomolecules":           {Biotech:.95,CHE:.55,Materials:.35,CE:.15,ME:.15,ECE:.10,EE:.10,CSE:.15,IT:.15,MC:.20,Aerospace:.10,EI:.10,Mining:.10},
+  "Calculus":               {MC:.95,Aerospace:.90,ME:.80,CHE:.75,EE:.82,ECE:.80,CSE:.80,EI:.80,CE:.70,Materials:.65,IT:.70,Biotech:.55,Mining:.65},
+  "Algebra":                {MC:.95,CSE:.85,IT:.80,ECE:.65,EE:.60,ME:.55,CHE:.50,Materials:.55,CE:.50,EI:.60,Aerospace:.65,Biotech:.45,Mining:.45},
+  "Trigonometry":           {MC:.80,Aerospace:.75,ECE:.65,EI:.60,ME:.65,CE:.60,EE:.55,CSE:.50,IT:.45,CHE:.40,Materials:.45,Biotech:.35,Mining:.55},
+  "Coordinate Geometry":    {MC:.90,CE:.70,Aerospace:.75,ME:.65,CSE:.60,IT:.55,EE:.50,ECE:.55,EI:.50,CHE:.40,Materials:.45,Biotech:.35,Mining:.55},
+  "Vectors & 3D":           {MC:.88,Aerospace:.88,ME:.80,CE:.70,EE:.65,ECE:.65,EI:.65,CSE:.60,CHE:.55,Materials:.55,IT:.50,Biotech:.40,Mining:.65},
+  "Probability & Statistics":{MC:.95,CSE:.88,IT:.82,Biotech:.70,CHE:.65,ECE:.60,EE:.60,ME:.50,EI:.55,Materials:.50,CE:.45,Aerospace:.55,Mining:.40},
+  "Matrices & Determinants": {MC:.95,CSE:.88,IT:.82,EE:.65,ECE:.65,EI:.65,ME:.55,Aerospace:.65,Materials:.55,CHE:.50,CE:.50,Biotech:.45,Mining:.40},
+};
+
+// Career plan bonus per branch (how well the branch aligns with the plan, 0-1)
+const PLAN_BONUS = {
+  placement:    {CSE:.90,IT:.88,ECE:.78,ME:.72,EE:.70,EI:.70,CE:.62,CHE:.62,Aerospace:.60,Materials:.56,Biotech:.58,MC:.72,Mining:.60},
+  higherstudies:{CSE:.78,ECE:.78,ME:.76,CHE:.76,Aerospace:.82,MC:.82,Biotech:.80,Materials:.78,EE:.74,EI:.70,CE:.66,IT:.70,Mining:.62},
+  research:     {Aerospace:.90,CHE:.88,Biotech:.90,Materials:.88,MC:.90,CSE:.78,ECE:.76,EE:.72,ME:.72,EI:.66,CE:.62,IT:.62,Mining:.65},
+  startup:      {CSE:.90,IT:.88,ECE:.72,ME:.70,Biotech:.68,EE:.62,Materials:.58,MC:.64,CE:.56,CHE:.56,EI:.60,Aerospace:.56,Mining:.48},
+  govt:         {ME:.88,CE:.88,EE:.88,CHE:.82,Mining:.92,Aerospace:.80,ECE:.68,EI:.70,Materials:.68,Biotech:.60,CSE:.60,IT:.56,MC:.56},
+  unclear:      {CSE:.65,ECE:.65,ME:.65,CE:.65,EE:.65,CHE:.65,IT:.65,Aerospace:.65,Biotech:.65,Materials:.65,EI:.65,MC:.65,Mining:.65},
+};
+
+const PLAN_LABELS = {
+  placement:"🏢 Campus Placements", higherstudies:"🎓 M.Tech / MS Abroad",
+  research:"🔬 Research & PhD", startup:"🚀 Startup / Business",
+  govt:"🏛️ Government / PSU", unclear:"🤔 Not sure yet"
+};
+
+const MBTI_D = {
+  INTJ:"The Architect — Strategic, independent, driven by long-term vision.",
+  INTP:"The Logician — Analytical, inventive, passionate about theories.",
+  ENTJ:"The Commander — Bold, decisive, natural strategic leader.",
+  ENTP:"The Debater — Smart, curious, loves thinking outside the box.",
+  INFJ:"The Advocate — Insightful, principled, driven to help others.",
+  INFP:"The Mediator — Empathetic, creative, deeply values authenticity.",
+  ENFJ:"The Protagonist — Charismatic, inspiring, natural mentor.",
+  ENFP:"The Campaigner — Enthusiastic, creative, connects ideas and people.",
+  ISTJ:"The Logistician — Reliable, systematic, values duty and tradition.",
+  ISFJ:"The Defender — Dedicated, warm, protects those they care about.",
+  ESTJ:"The Executive — Organized, direct, excellent at managing systems.",
+  ESFJ:"The Consul — Caring, social, loves helping others practically.",
+  ISTP:"The Virtuoso — Bold, practical, expert troubleshooter.",
+  ISFP:"The Adventurer — Flexible, charming, artistic at heart.",
+  ESTP:"The Entrepreneur — Energetic, perceptive, thrives in action.",
+  ESFP:"The Entertainer — Spontaneous, energetic, loves making others happy."
+};
+
+const B5DEF = [
+  {k:"O",  lbl:"Openness",           dsc:"Curiosity & creativity",          cl:"#8B5CF6"},
+  {k:"CON",lbl:"Conscientiousness",  dsc:"Discipline & goal-oriented drive", cl:"#10B981"},
+  {k:"EXT",lbl:"Extraversion",       dsc:"Social energy & assertiveness",    cl:"#F59E0B"},
+  {k:"AGR",lbl:"Agreeableness",      dsc:"Empathy & cooperation",            cl:"#06B6D4"},
+  {k:"NEU",lbl:"Emotional Stability",dsc:"Calmness under pressure",          cl:"#EF4444"},
+];
+
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+let A = new Array(QS.length).fill(null);
+let SC = null; // computed scores (cached after quiz)
+let rcInst = null;
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+(function(){
+  // Build quiz
+  const ql = document.getElementById('qlist');
+  QS.forEach((q,i)=>{
+    if(q.grp){const d=document.createElement('div');d.className='qsec';d.textContent=q.grp;ql.appendChild(d);}
+    const row=document.createElement('div'); row.className='qrow';
+    row.innerHTML=`<div class="qtxt"><span class="qnum">${i+1}.</span>${q.text}</div>
+      <div class="rbgroup" id="rg${i}">${[1,2,3,4,5].map(v=>`<div class="rb" data-i="${i}" data-v="${v}" onclick="pick(${i},${v})">${v}</div>`).join('')}</div>`;
+    ql.appendChild(row);
+  });
+
+  // Topic pills
+  Object.entries(TOPICS).forEach(([grp,ts])=>{
+    const wrap=document.getElementById('tp-'+grp);
+    ts.forEach(t=>{
+      const lbl=document.createElement('label'); lbl.className='tpill';
+      lbl.innerHTML=`<input type="checkbox" value="${t}"><span>${t}</span>`;
+      wrap.appendChild(lbl);
+    });
+  });
+
+  // Branch selector
+  const bs=document.getElementById('bsel');
+  Object.entries(BR).forEach(([k,v])=>{
+    const o=document.createElement('option');o.value=k;o.textContent=v.name;bs.appendChild(o);
+  });
+
+  // College datalist
+  const dl=document.getElementById('cdl');
+  CL.forEach(c=>{const o=document.createElement('option');o.value=c.name;dl.appendChild(o);});
+})();
+
+// ══════════════════════════════════════════════
+// STEP CONTROL
+// ══════════════════════════════════════════════
+function setStep(n){
+  ['s1','s2','s3'].forEach((id,i)=>document.getElementById(id).classList.toggle('hidden',i+1!==n));
+  for(let i=1;i<=3;i++){
+    const el=document.getElementById('se'+i);
+    el.classList.remove('active','done');
+    if(i<n)el.classList.add('done'); else if(i===n)el.classList.add('active');
+    if(i<3)document.getElementById('sc'+i).classList.toggle('done',i<n);
+  }
+  if(n!==1) window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ══════════════════════════════════════════════
+// QUIZ
+// ══════════════════════════════════════════════
+function pick(i,v){
+  A[i]=v;
+  document.querySelectorAll(`#rg${i} .rb`).forEach(b=>b.classList.toggle('sel',parseInt(b.dataset.v)===v));
+  const done=A.filter(x=>x!==null).length;
+  document.getElementById('qcount').textContent=done+' of '+QS.length+' answered';
+  document.getElementById('contBtn').disabled=(done<QS.length);
+}
+
+function goStep2(){
+  SC=computeScores();
+  setStep(2);
+}
+
+// ══════════════════════════════════════════════
+// SCORE COMPUTATION
+// ══════════════════════════════════════════════
+function computeScores(){
+  const r={R:0,I:0,A:0,S:0,E:0,C:0},rc={R:0,I:0,A:0,S:0,E:0,C:0};
+  const o={O:0,CON:0,EXT:0,NEU:0},oc={O:0,CON:0,EXT:0,NEU:0};
+  const m={TF:0,SN:0},mc={TF:0,SN:0};
+  QS.forEach((q,i)=>{
+    const v=A[i]??3,n=(v-1)/4;
+    Object.entries(q.d).forEach(([k,dir])=>{
+      const val=dir>0?n:1-n;
+      if(k in r){r[k]+=val;rc[k]++;}
+      else if(k in o){o[k]+=val;oc[k]++;}
+      else if(k in m){m[k]+=val;mc[k]++;}
+    });
+  });
+  Object.keys(r).forEach(k=>{r[k]=rc[k]?r[k]/rc[k]:.5;});
+  Object.keys(o).forEach(k=>{o[k]=oc[k]?o[k]/oc[k]:.5;});
+  Object.keys(m).forEach(k=>{m[k]=mc[k]?m[k]/mc[k]:.5;});
+  const mbtiType=(o.EXT>.5?'E':'I')+(m.SN>.5?'N':'S')+(m.TF>.5?'T':'F')+(o.CON>.5?'J':'P');
+  return {r, o:{...o,AGR:r.S}, m, mbtiType};
+}
+
+function cosine(a,b,keys){
+  let dot=0,na=0,nb=0;
+  keys.forEach(k=>{dot+=a[k]*b[k];na+=a[k]**2;nb+=b[k]**2;});
+  return dot/(Math.sqrt(na)*Math.sqrt(nb))||0;
+}
+
+function topicFit(bk, selTopics){
+  if(!selTopics.length) return .5;
+  const s=selTopics.map(t=>(TAF[t]&&TAF[t][bk])||.25);
+  return s.reduce((a,b)=>a+b,0)/s.length;
+}
+
+function overallFit(bk, s, selTopics, plan){
+  const b=BR[bk];
+  const rk=['R','I','A','S','E','C'];
+  const ok=['O','CON','EXT','AGR','NEU'];
+  const rFit=cosine(s.r,b.ri,rk);
+  const mbtiM=['EI','SN','TF','JP'].filter(d=>{
+    const got=d==='EI'?(s.o.EXT>.5?'E':'I'):d==='JP'?(s.o.CON>.5?'J':'P'):d==='TF'?(s.m.TF>.5?'T':'F'):(s.m.SN>.5?'N':'S');
+    return got===b.mb[d];
+  }).length/4;
+  const oFit=cosine({O:s.o.O,CON:s.o.CON,EXT:s.o.EXT,AGR:s.o.AGR,NEU:s.o.NEU},{O:b.oc.O,CON:b.oc.C,EXT:b.oc.E,AGR:b.oc.A,NEU:b.oc.N},ok);
+  const tFit=topicFit(bk,selTopics);
+  const cFit=(PLAN_BONUS[plan]&&PLAN_BONUS[plan][bk])||.5;
+  return {
+    total:Math.round((rFit*.35+mbtiM*.15+oFit*.15+tFit*.25+cFit*.10)*100),
+    rFit,mbtiM,oFit,tFit,cFit
+  };
+}
+
+// ══════════════════════════════════════════════
+// REPORT
+// ══════════════════════════════════════════════
+function runReport(){
+  const bk=document.getElementById('bsel').value;
+  const cn=document.getElementById('cin').value.trim();
+  if(!bk){alert('Please select a branch.');return;}
+  if(!cn){alert('Please enter a college name.');return;}
+
+  const plan=document.querySelector('input[name="plan"]:checked')?.value||'unclear';
+  const selTopics=[...document.querySelectorAll('.tpill input:checked')].map(i=>i.value);
+  const s=SC;
+
+  // Compute fit for selected branch
+  const {total:branchFit,rFit,mbtiM,oFit,tFit,cFit}=overallFit(bk,s,selTopics,plan);
+
+  // College fit — college-aware scoring
+  const matched=CL.find(c=>{
+    const a=c.name.toLowerCase(),b=cn.toLowerCase();
+    return a===b||a.includes(b)||b.includes(a)||b.split(' ').some(w=>w.length>3&&a.includes(w));
+  });
+
+  let collegeFit, cBreak;
+  if(!matched){
+    // College not in database — personality-only estimate, flagged
+    const drive=(s.o.CON+s.r.I)/2;
+    const cur=(s.o.O+s.r.I)/2;
+    const coll=(s.r.S+s.o.AGR)/2;
+    collegeFit=Math.round((drive*.45+cur*.35+coll*.20)*100);
+    cBreak=[
+      {lbl:"Academic Drive",     val:Math.round(drive*100),cl:"#4F46E5"},
+      {lbl:"Research Curiosity", val:Math.round(cur*100),  cl:"#7C3AED"},
+      {lbl:"Collaboration Fit",  val:Math.round(coll*100), cl:"#06B6D4"},
+    ];
+  } else {
+    // ── Factor 1: Academic drive vs college tier demand ──
+    // How well does the student's drive (CON + Investigative) match the rigor required?
+    const tierDem={IIT:.82,NIT:.72,BITS:.78,IIIT:.72,DU:.68,Private:.58};
+    const demand=tierDem[matched.tier]||.65;
+    const stdDrive=s.o.CON*.60+s.r.I*.40;
+    const tierFit=Math.min(1,stdDrive/demand);
+
+    // ── Factor 2: Branch strength at this specific college ──
+    // National branch rank → 0.40 (rank 25+) to 1.00 (rank 1)
+    const brRank=matched.br&&matched.br[bk];
+    const branchStr=brRank?Math.max(.40,1-(brRank-1)*.025):.30;
+
+    // ── Factor 3: Research culture fit ──
+    // Distance between student curiosity and college research intensity
+    const resLvl={IIT:.92,NIT:.72,BITS:.78,IIIT:.74,DU:.70,Private:.52};
+    const colRes=resLvl[matched.tier]||.62;
+    const stdCur=(s.o.O+s.r.I)/2;
+    const researchFit=Math.max(0,1-Math.abs(stdCur-colRes));
+
+    // ── Factor 4: Campus social culture fit ──
+    // Social/Enterprising student fits more activity-rich campuses
+    const socLvl={IIT:.62,NIT:.72,BITS:.82,IIIT:.62,DU:.78,Private:.88};
+    const colSoc=socLvl[matched.tier]||.72;
+    const stdSoc=(s.r.S+s.r.E)/2;
+    const socialFit=Math.max(0,1-Math.abs(stdSoc-colSoc)*.8);
+
+    collegeFit=Math.min(96,Math.max(28,Math.round(
+      (tierFit*.45+branchStr*.25+researchFit*.20+socialFit*.10)*100
+    )));
+    cBreak=[
+      {lbl:"Academic Drive Match", val:Math.round(tierFit*100),    cl:"#4F46E5"},
+      {lbl:"Branch Strength Here", val:Math.round(branchStr*100),  cl:"#7C3AED"},
+      {lbl:"Research Culture Fit", val:Math.round(researchFit*100),cl:"#06B6D4"},
+      {lbl:"Campus Culture Fit",   val:Math.round(socialFit*100),  cl:"#10B981"},
+    ];
+  }
+
+  // All branch scores for top 8
+  const allScores=Object.keys(BR).map(k=>({k,s:overallFit(k,s,selTopics,plan).total}))
+    .sort((a,b)=>b.s-a.s);
+
+  // Render combo bar
+  document.getElementById('cval').textContent=BR[bk].name;
+  document.getElementById('csub').textContent=cn+(matched
+    ? ' · NIRF #'+matched.nirf+' · '+matched.tier+(matched.br&&matched.br[bk]?' · Branch rank #'+matched.br[bk]+' nationally':' · Branch not listed here')
+    : ' · College not in database — college fitness is a personality estimate only');
+
+  renderTop8(allScores,bk);
+  renderInsight(plan,bk,matched);
+  renderRadar(s.r,bk);
+  renderMbti(s.mbtiType,s.m,s.o);
+  renderB5(s.o);
+  renderGauge('b',branchFit,[
+    {lbl:"RIASEC Alignment",  val:Math.round(rFit*100),  cl:"#4F46E5"},
+    {lbl:"MBTI Match",        val:Math.round(mbtiM*100), cl:"#7C3AED"},
+    {lbl:"Big Five Match",    val:Math.round(oFit*100),  cl:"#06B6D4"},
+    {lbl:"Topic Preference",  val:Math.round(tFit*100),  cl:"#10B981"},
+    {lbl:"Career Plan Fit",   val:Math.round(cFit*100),  cl:"#F59E0B"},
+  ]);
+  renderGauge('c',collegeFit,cBreak);
+  renderSyllabus(bk);
+  renderRankings(bk,matched,cn);
+
+  setStep(3);
+}
+
+// ══════════════════════════════════════════════
+// RENDER HELPERS
+// ══════════════════════════════════════════════
+function renderTop8(allScores,selBk){
+  const top8=allScores.slice(0,8);
+  const max=top8[0].s;
+  const posCls=['pos1','pos2','pos3','posn','posn','posn','posn','posn'];
+  const barCol=s=>s>=75?'#10B981':s>=60?'#4F46E5':s>=45?'#F59E0B':'#EF4444';
+  document.getElementById('rank8').innerHTML=top8.map((item,i)=>{
+    const isSel=item.k===selBk;
+    const w=Math.round((item.s/Math.max(max,1))*100);
+    return `<div class="r8row${isSel?' r8hl':''}">
+      <div class="r8pos ${posCls[i]}">${i+1}</div>
+      <div class="r8name">${BR[item.k].name}</div>
+      <div class="r8bar"><div class="r8fill" style="width:${w}%;background:${barCol(item.s)}"></div></div>
+      <div class="r8pct" style="color:${barCol(item.s)}">${item.s}%</div>
+      ${isSel?'<div class="r8you">YOUR PICK</div>':''}
+    </div>`;
+  }).join('');
+}
+
+function renderInsight(plan,bk,matched){
+  const n=BR[bk].name, t=matched?.tier||'';
+  document.getElementById('iplan').textContent=(PLAN_LABELS[plan]||'Career Plan')+' × '+n;
+  const txt={
+    placement:{
+      fn:()=>{
+        if(['CSE','IT'].includes(bk)) return `${n} consistently delivers India's highest placement rates. Google, Microsoft, Amazon, and Indian unicorns recruit heavily from top IITs and NITs. ${t==='IIT'?'Being at an IIT gives access to the best packages, often ₹20–80L+.':'Focus on competitive programming and DSA from Year 1 to maximize placement success.'}`;
+        if(bk==='ECE') return `ECE has strong placements in VLSI, embedded systems, and telecom sectors. Qualcomm, Intel, Texas Instruments, MediaTek, and Infosys BPM recruit actively. Specialise in VLSI or embedded systems to command top packages.`;
+        if(['ME','EE','EI'].includes(bk)) return `${n} offers solid placements in core engineering — Tata Motors, L&T, Siemens, ABB, Bosch, and Honeywell are major recruiters. Core sector roles are growing fast with India's manufacturing push under PLI schemes.`;
+        if(bk==='Mining') return `Mining Engineering has excellent direct placements in Coal India, NMDC, Hindalco, Vedanta, HZL, and SAIL. Government sector jobs are strong and well-paying. Private mining companies also offer competitive packages for top graduates.`;
+        if(['CHE','CE'].includes(bk)) return `${n} has strong placements in process industries, infrastructure, and consultancy. PSU opportunities via GATE (HPCL, IOCL, GAIL, ONGC for CHE; CPWD, NHAI for CE) are a significant and lucrative pathway.`;
+        return `${n} offers placement opportunities in its niche sector. Research the specific placement statistics of your college for ${n} to set accurate expectations.`;
+      }
+    },
+    higherstudies:{
+      fn:()=>{
+        if(['CSE','IT','ECE','MC'].includes(bk)) return `${n} is an excellent foundation for MS programs at MIT, Stanford, CMU, ETH Zurich, and top IITs via GATE. Strong GPA, research papers, and GRE/GATE scores are key. The mathematical rigor of ${n} directly prepares you for graduate-level work.`;
+        if(['Aerospace','Biotech','Materials','CHE'].includes(bk)) return `${n} is highly respected globally for higher studies. German universities (TU Munich, RWTH Aachen) and US programs actively seek ${n} graduates. GATE scores open premium M.Tech seats at IITs and IISc, often with a ₹12,400/month stipend.`;
+        if(['ME','EE','CE'].includes(bk)) return `${n} has strong M.Tech pathways at IITs via GATE and MS programs abroad. Hot specialisations — robotics, renewable energy, smart structures, power electronics — are very sought after at global universities.`;
+        if(bk==='Mining') return `IIT (ISM) Dhanbad, IIT Kharagpur, and IIT Roorkee offer strong M.Tech programs in Mining Engineering. International options include Colorado School of Mines, TU Bergakademie Freiberg (Germany), and Curtin University (Australia).`;
+        return `Build your profile with research projects, internships, and a strong GPA. A GATE score in the top 1% unlocks funded M.Tech at IITs; for MS abroad, focus on statement of purpose and recommendations.`;
+      }
+    },
+    research:{
+      fn:()=>{
+        if(['MC','Aerospace','CHE','Biotech','Materials'].includes(bk)) return `${n} is one of the most research-intensive engineering fields. India's premier labs — CSIR, ISRO, DRDO, DBT, IISc — and global universities are actively seeking talent. A PhD from an IIT or IISc in ${n} opens doors to world-class research careers and faculty positions.`;
+        if(['CSE','IT','ECE'].includes(bk)) return `${n} has a booming research landscape — AI, quantum computing, VLSI design, and 6G are frontier areas. IITs, IISc, Google DeepMind, Meta AI, and Microsoft Research offer exciting research roles. Target publications and research internships early.`;
+        if(bk==='Mining') return `Mining research focuses on geomechanics, mine automation, sustainable mining, and mine safety engineering. CSIR-CIMFR (Central Institute of Mining & Fuel Research) and IIT (ISM) Dhanbad are key research institutions. GATE + UGC-NET opens funded PhD opportunities.`;
+        return `Seek faculty-guided research projects from Year 2 onwards. CSIR-NET and GATE are stepping stones to funded PhD programs at IITs and IISc. DRDO, BARC, and national labs also hire research associates directly.`;
+      }
+    },
+    startup:{
+      fn:()=>{
+        if(['CSE','IT'].includes(bk)) return `${n} is the heartland of India's startup ecosystem. With AI, SaaS, fintech, and deep-tech booming, your technical skills directly translate into founding or joining early-stage ventures. India has 100+ unicorns — more are being built every year.`;
+        if(['ECE','EE','EI'].includes(bk)) return `${n} graduates are well-positioned for hardware startups, IoT ventures, EV components, and deep-tech. Government schemes like PLI for semiconductors and the EV policy create strong tailwinds for hardware entrepreneurs. IITB and IITD incubators actively support such ventures.`;
+        if(bk==='Biotech') return `Biotech entrepreneurship is growing fast with CRISPR diagnostics, agri-biotech, and pharma startups. Government grants from BIRAC, DBT, and DST specifically fund biotech deep-tech startups. College incubators at IITs and private institutes can help launch your idea.`;
+        if(bk==='Mining') return `Mining services, exploration consulting, and mine automation are niche but growing entrepreneurship spaces. Government mining auctions create demand for consulting startups. The transition to sustainable mining is also opening new business models.`;
+        return `College incubators, MSME grants, and programs like Startup India are your launch pads. Build domain expertise in ${n} and combine it with business skills — that combination is rare and valuable.`;
+      }
+    },
+    govt:{
+      fn:()=>{
+        if(bk==='Mining') return `Mining Engineering has one of the strongest government pathways in India. Coal India (COAL INDIA LIMITED), NMDC, ONGC, SAIL, Hindustan Zinc, and the DGMS (Directorate General of Mines Safety) offer dedicated Mining Engineer roles. GATE (Mining Engineering paper) is the primary gateway — start GATE preparation from Year 2.`;
+        if(['ME','EE','CE','CHE'].includes(bk)) return `${n} is highly valued in the government and PSU sectors. GATE is the gateway — BHEL, NTPC, ONGC, IOCL, GAIL, SAIL, DRDO, and PWD/CPWD recruit heavily from this branch. Start GATE prep from Year 2 and target PSU roles with excellent pay scales and job security.`;
+        if(bk==='Aerospace') return `Aerospace has an almost exclusive government pathway — ISRO, DRDO, HAL, NAL, and ADA recruit directly. Clearing ISRO's scientist recruitment is one of the most prestigious career achievements in Indian engineering. GATE Aerospace helps too.`;
+        if(['ECE','EI'].includes(bk)) return `${n} graduates qualify for GATE (EC/IN) which opens PSU roles at BSNL, DRDO, HAL, BEL (Bharat Electronics), and Indian Railways (RRB JE/SSE). Defence electronics and defence R&D labs are strong government career tracks.`;
+        return `GATE is your primary pathway for ${n} in the government sector. Identify the specific PSUs that recruit from your branch, check their eligibility criteria, and start preparing from Year 2. UPSC Engineering Services Exam (IES) is another premium government career track.`;
+      }
+    },
+    unclear:{
+      fn:()=>`With an open mind, ${n} gives you maximum flexibility. Many students discover their direction through Year 2–3 internships. Your personality profile suggests a strong fit with ${n} — explore the syllabus, talk to seniors in the field, and attend industrial visits. The right direction will become clear as you engage with the subject. Don't stress — curiosity and effort matter more than a fixed plan.`
+    },
+  };
+  const planKey = document.querySelector('input[name="plan"]:checked')?.value||'unclear';
+  document.getElementById('itext').textContent=(txt[planKey]?.fn()||txt.unclear.fn());
+}
+
+function renderRadar(ri,bk){
+  if(rcInst)rcInst.destroy();
+  const ctx=document.getElementById('rc').getContext('2d');
+  const bp=BR[bk].ri;
+  rcInst=new Chart(ctx,{
+    type:'radar',
+    data:{labels:['Realistic','Investigative','Artistic','Social','Enterprising','Conventional'],
+      datasets:[
+        {label:'Your Profile',data:['R','I','A','S','E','C'].map(k=>+(ri[k]*100).toFixed(1)),
+          backgroundColor:'rgba(79,70,229,.15)',borderColor:'#4F46E5',borderWidth:2,pointBackgroundColor:'#4F46E5'},
+        {label:BR[bk].name.split(' ')[0]+' Ideal',data:['R','I','A','S','E','C'].map(k=>+(bp[k]*100).toFixed(1)),
+          backgroundColor:'rgba(6,182,212,.10)',borderColor:'#06B6D4',borderWidth:2,
+          pointBackgroundColor:'#06B6D4',borderDash:[5,3]}
+      ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{r:{beginAtZero:true,max:100,ticks:{stepSize:25,font:{size:9}},pointLabels:{font:{size:10}}}},
+      plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:12}}}}
+  });
+}
+
+function renderMbti(type,m,o){
+  document.getElementById('mbtiT').textContent=type;
+  document.getElementById('mbtiD').textContent=MBTI_D[type]||'Type '+type;
+  const el=document.getElementById('mbtiC');el.innerHTML='';
+  [{lbl:o.EXT>.5?'Extroverted':'Introverted',pct:Math.round((o.EXT>.5?o.EXT:1-o.EXT)*100)},
+   {lbl:m.SN>.5?'Intuitive':'Sensing',       pct:Math.round((m.SN>.5?m.SN:1-m.SN)*100)},
+   {lbl:m.TF>.5?'Thinking':'Feeling',        pct:Math.round((m.TF>.5?m.TF:1-m.TF)*100)},
+   {lbl:o.CON>.5?'Judging':'Perceiving',     pct:Math.round((o.CON>.5?o.CON:1-o.CON)*100)},
+  ].forEach(d=>{const c=document.createElement('div');c.className='chip';c.textContent=d.lbl+' ('+d.pct+'%)';el.appendChild(c);});
+}
+
+function renderB5(o){
+  document.getElementById('b5').innerHTML=B5DEF.map(t=>{
+    const v=Math.round(o[t.k]*100);
+    return `<div class="b5row"><div class="b5lrow">
+      <span><strong>${t.lbl}</strong> <span class="b5desc">${t.dsc}</span></span>
+      <span style="font-weight:700">${v}%</span></div>
+      <div class="bbar"><div class="bfill" style="width:${v}%;background:${t.cl}"></div></div></div>`;
+  }).join('');
+}
+
+function renderGauge(pfx,score,bkd){
+  const arc=document.getElementById(pfx+'arc');
+  const vEl=document.getElementById(pfx+'fv');
+  const lEl=document.getElementById(pfx+'fl');
+  const bEl=document.getElementById(pfx+'fb');
+  const col=score>=75?'#10B981':score>=55?'#F59E0B':'#EF4444';
+  const lbl=score>=80?'Excellent Fit':score>=65?'Good Fit':score>=50?'Moderate Fit':'Consider Alternatives';
+  vEl.textContent=score+'%';vEl.style.color=col;
+  lEl.textContent=(pfx==='b'?'Branch':'College')+' — '+lbl;
+  const circ=Math.PI*65;
+  setTimeout(()=>{arc.style.stroke=col;arc.style.strokeDasharray=`${(score/100)*circ} ${circ}`;},120);
+  bEl.innerHTML=`<div class="subsec" style="margin-top:.8rem">Score Breakdown</div>`+bkd.map(d=>
+    `<div class="fdim"><div class="fdim-name">${d.lbl}</div>
+     <div class="fdim-bar"><div class="fdim-fill" style="width:${d.val}%;background:${d.cl}"></div></div>
+     <div class="fdim-val">${d.val}%</div></div>`).join('');
+}
+
+function renderSyllabus(bk){
+  const b=BR[bk],s=b.syl;
+  document.getElementById('sTitle').textContent=b.name;
+  document.getElementById('rTitle').textContent=b.name;
+  const yc=['tbl','tgr','tpu','tor'],yl=['Year 1 — Foundation','Year 2 — Core','Year 3 — Advanced','Year 4 — Specialisation'];
+  let h=[s.y1,s.y2,s.y3,s.y4].map((yr,i)=>
+    `<div style="margin-bottom:.8rem"><div class="subsec">${yl[i]}</div>${yr.map(x=>`<span class="tag ${yc[i]}">${x}</span>`).join('')}</div>`
+  ).join('');
+  h+=`<div style="margin-bottom:.8rem"><div class="subsec">Popular Electives</div>${s.el.map(e=>`<span class="tag tcy">${e}</span>`).join('')}</div>`;
+  h+=`<div><div class="subsec">Career Paths</div>${s.ca.map(c=>`<span class="tag tgr">${c}</span>`).join('')}</div>`;
+  document.getElementById('sylDiv').innerHTML=h;
+}
+
+function renderRankings(bk,matched,cn){
+  const top=CL.filter(c=>c.br&&c.br[bk]).sort((a,b)=>a.br[bk]-b.br[bk]).slice(0,13);
+  const tc={IIT:'ti',NIT:'tn',BITS:'tb',IIIT:'tii',DU:'tdd',Private:'tpr'};
+  const tl={IIT:'IIT',NIT:'NIT',BITS:'BITS',IIIT:'IIIT',DU:'State/Deemed',Private:'Private'};
+  const mName=matched?matched.name:null;
+  const inTop=top.some(c=>c.name===mName);
+  let h=`<table><thead><tr><th>#</th><th>College</th><th>Type</th><th>State</th><th>NIRF</th><th>Branch Rank</th></tr></thead><tbody>`;
+  top.forEach((c,i)=>{
+    const hi=c.name===mName;
+    const rc=i===0?'r1':i===1?'r2':i===2?'r3':'rn';
+    h+=`<tr${hi?' class="hl"':''}><td><span class="rbadge ${rc}">${i+1}</span></td>
+      <td>${c.name}${hi?' 📍':''}</td>
+      <td><span class="tier ${tc[c.tier]}">${tl[c.tier]}</span></td>
+      <td>${c.st}</td><td>#${c.nirf}</td><td>#${c.br[bk]}</td></tr>`;
+  });
+  if(matched&&!inTop){
+    h+=`<tr class="hl"><td>—</td><td>${matched.name} 📍</td>
+      <td><span class="tier ${tc[matched.tier]}">${tl[matched.tier]}</span></td>
+      <td>${matched.st}</td><td>#${matched.nirf}</td>
+      <td>${matched.br[bk]?'#'+matched.br[bk]:'N/A for branch'}</td></tr>`;
+  }
+  if(!matched&&cn){
+    h+=`<tr class="hl"><td>—</td><td>${cn} 📍 <span style="color:#94A3B8;font-size:.7rem">(not in database)</span></td><td colspan="4">—</td></tr>`;
+  }
+  h+=`</tbody></table><p class="tnote">📍 = Your college &nbsp;|&nbsp; Rankings based on NIRF 2024 data (approximate). Branch ranks reflect departmental strength, research output, and placement records. Verify with official NIRF / NAAC reports before making decisions.</p>`;
+  document.getElementById('rankDiv').innerHTML=h;
+}
+</script>
+</body>
+</html>
